@@ -1,0 +1,215 @@
+{
+  "sourceRoot": "C:\\Users\\hp\\Documents\\Projects\\hotelogx\\hotelogx_connect_app\\hotel-backend",
+  "files": [
+    {
+      "source": "src/modules/email/emailController.js",
+      "sha256": "a128392c8253bc4a55430f687644c86ba56462595f8b0b667f7aa9479d803322"
+    },
+    {
+      "source": "src/modules/email/emailProviderFactory.js",
+      "sha256": "15bf24097287cc714f10954aafd699237a301b4ac3352964f8be0009cae68a2b"
+    },
+    {
+      "source": "src/modules/email/emailRoutes.js",
+      "sha256": "9d185914d916b56721e914970cc45451dc7fe986e3628cc4a14439f0bcd9ecf6"
+    },
+    {
+      "source": "src/modules/email/emailService.js",
+      "sha256": "22103f649abb1510f8b727438a2242c868f88c4204a11c17a04381f40d891c74"
+    },
+    {
+      "source": "src/modules/email/gmailClient.js",
+      "sha256": "1c67a434bcf0b7c10645829d3842cb1cd1dc23a68e1038f369d1617d7fea0ab3"
+    },
+    {
+      "source": "src/modules/email/imapClient.js",
+      "sha256": "04a60bd5b340330cf2f7ddc9f148e5ead98e6f7180b16ac25d957637da0963df"
+    },
+    {
+      "source": "src/modules/email/microsoftClient.js",
+      "sha256": "e6bf6b3cfd1fa1c046a8f80fd61d4afa6cec1509bdf53dc0e49612c4698654e0"
+    },
+    {
+      "source": "src/modules/email/smtpClient.js",
+      "sha256": "3ea470ff374c76b9cdc3c97de3bc356d9058a15c89c4fde484426536334ed033"
+    },
+    {
+      "source": "src/modules/email/gmail/GmailInboundProcessor.js",
+      "sha256": "0063f1bb3322ab02bca0e8a62a222427c116a6e1a49d82381751cd045bd460f9"
+    },
+    {
+      "source": "src/modules/email/gmail/GmailPollingService.js",
+      "sha256": "4834af37de63a76a52f679af6dfa6a44d16b6b8ca7a4c9522a625f561e448e0a"
+    },
+    {
+      "source": "src/modules/email/gmail/GmailPubSubService.js",
+      "sha256": "c56fbb379864d2730bde5cd9eb8f9b75880c495b512ed5829b5a4ea773b54fe5"
+    },
+    {
+      "source": "src/modules/email/gmail/gmailRoutes.js",
+      "sha256": "1baa8d14d7151e73fc39ea96ad8b4460e8674099b9bc29480db45d61c76936a8"
+    },
+    {
+      "source": "src/modules/email/gmail/GmailWatchService.js",
+      "sha256": "3d3caf6b1dc5854c315c64ae727f334cd0c385952a5456c49107955bb2addc97"
+    },
+    {
+      "source": "src/modules/email/gmail/GoogleOidcVerifier.js",
+      "sha256": "1de09869bc3ccf1eed777a3356b817bd766ab9b7c9e9c83417115b24fc33b298"
+    },
+    {
+      "source": "src/modules/email/gmail/GoogleWorkspaceEmailAdapter.js",
+      "sha256": "a11b18d4107d0c77091770b231bc7748f742d986a4c5eb845a287866aa456d62"
+    },
+    {
+      "source": "src/modules/email/gmail/MailboxLock.js",
+      "sha256": "30ada826217f59eb9e962b3b96a8013b2b3603b24c32cb2aa0b1d34766856d31"
+    },
+    {
+      "source": "src/modules/email/gmail/runtime.js",
+      "sha256": "826bdfd4263168acc4e7c48326e64291679ff8ed3223035a58823367089d03a9"
+    },
+    {
+      "source": "src/modules/email/imap/ImapConnectionService.js",
+      "sha256": "d186c5b6c57959d7ed5a8fe79a0e4f4ce67189dd3cbbf449748d4a03bfd14ec2"
+    },
+    {
+      "source": "src/modules/email/imap/ImapInboundProcessor.js",
+      "sha256": "821756044d6eef76bec2c3ba0814d33bc9e3891492616f35765d5d3d7f02f19b"
+    },
+    {
+      "source": "src/modules/email/imap/ImapPollingService.js",
+      "sha256": "dbde56e052d0ee415570582edf937f7f526b6922601516ef0310b4766ee290c4"
+    },
+    {
+      "source": "src/modules/email/imap/imapRoutes.js",
+      "sha256": "65bd419a47fbb377922029ff07051a4ba53d5408f13603b617c765c7e22fe606"
+    },
+    {
+      "source": "src/modules/email/imap/ImapSmtpEmailAdapter.js",
+      "sha256": "c3a14bb159eb6b55e0b430bf4a37fd4ac281ad00ccb5131c36facc794c789446"
+    },
+    {
+      "source": "src/modules/email/imap/mailSecurity.js",
+      "sha256": "05bb9199ba785844f56d1955fb566bb26e0c258bad87fa3ebdb612a440d2b7d1"
+    },
+    {
+      "source": "src/modules/email/imap/runtime.js",
+      "sha256": "8a0874f6f2e58ddd8187627c89623d7c49a52f31eec192f520616b4a115dfa55"
+    },
+    {
+      "source": "src/modules/email/microsoft/CloudTaskDispatcher.js",
+      "sha256": "6b7a2c2ecad785700c1b3269430b259341fd63214c29263a6637fbf30b772bc1"
+    },
+    {
+      "source": "src/modules/email/microsoft/MicrosoftGraphEmailAdapter.js",
+      "sha256": "fc5433dab01bf703dfd24f30dae7797055fa5ed2e7e7229a3b88109588b95f39"
+    },
+    {
+      "source": "src/modules/email/microsoft/MicrosoftGraphSubscriptionService.js",
+      "sha256": "5e38a42993a03ceec7479102ac5b3f47c454a441c5e1aab8da32f86103a5b07c"
+    },
+    {
+      "source": "src/modules/email/microsoft/MicrosoftGraphWebhookService.js",
+      "sha256": "c34c2d0ef04b75670c7300aff8cf9aa2804d6706c6a56b69fd93707b52b7077f"
+    },
+    {
+      "source": "src/modules/email/microsoft/MicrosoftInboundProcessor.js",
+      "sha256": "779f916e77df130d4a3460caac9a73bcd2f02ba0d39ee9cea54bdce03576cdc9"
+    },
+    {
+      "source": "src/modules/email/microsoft/MicrosoftPollingService.js",
+      "sha256": "2d0e36587ad25a0287daf56a94270d275bba15520465f8f6caf26c289c7cc671"
+    },
+    {
+      "source": "src/modules/email/microsoft/microsoftRoutes.js",
+      "sha256": "79e43e69219f7bf4b837f40daf8b2f99fe2586d62a910f6bac5405150a459bd3"
+    },
+    {
+      "source": "src/modules/email/microsoft/MicrosoftWorkerService.js",
+      "sha256": "9eedbb0cf7f0d4acdd690230ee6a9bd3ca3a31f0db7d1fe0d84ca31963682a66"
+    },
+    {
+      "source": "src/modules/email/microsoft/runtime.js",
+      "sha256": "4167ca95b31b285235f1c0f13b4617445353739e5f24b0a58ffff4f2ba426100"
+    },
+    {
+      "source": "src/modules/whatsapp/MetaClient.js",
+      "sha256": "7ff5e0f480a0dd780f4763a738144401d589f04a41e4a233ac6493c7d806ca6d"
+    },
+    {
+      "source": "src/modules/whatsapp/WhatsAppCoexistenceService.js",
+      "sha256": "bb0c28771e9d2fb525d40bbd44292140a7088d654fc14d9119835edd53cd18ad"
+    },
+    {
+      "source": "src/modules/whatsapp/WhatsAppConnectionService.js",
+      "sha256": "6dd0b7c81c274951f1af1c9a50865e6bbf48c0d4d23c3a18bf809eb76ffd6979"
+    },
+    {
+      "source": "src/modules/whatsapp/whatsappController.js",
+      "sha256": "7e7d98699d22e0a25a391a6513170feca3d86819af8c8c660534dbc501ab1723"
+    },
+    {
+      "source": "src/modules/whatsapp/WhatsAppMessagingService.js",
+      "sha256": "521130d97b8edff486ffc941ec1d98f4bfd5bbb46efad439289c314013fa416c"
+    },
+    {
+      "source": "src/modules/whatsapp/whatsappOAuth.js",
+      "sha256": "28f13fbd99baafc140484c57a72e1fe3fd7e80ef8bc698d548ed6cb5a0f41cba"
+    },
+    {
+      "source": "src/modules/whatsapp/whatsappRoutes.js",
+      "sha256": "3cd601c2289ed522f38b9d9bb9fe864c1a1650140a1f4975ac173a8dcaabd92a"
+    },
+    {
+      "source": "src/modules/whatsapp/WhatsAppWebhookService.js",
+      "sha256": "56dff15f283748c30c135940bf63d187badaaae0559ca537774bd6236ce7d1bb"
+    },
+    {
+      "source": "src/utils/imapVerifier.js",
+      "sha256": "fe88c76b3f9c622675c0c1901ff62063b8fc503ddd68b0ec13030b59f886de04"
+    },
+    {
+      "source": "src/utils/response.js",
+      "sha256": "f0a49879d36426f590a7de62ec955a6aa7e6c6a9233d3ea9683f0a9ef0a66df5"
+    },
+    {
+      "source": "src/utils/tokenCrypto.js",
+      "sha256": "df56917db8788162c9d3eb53aade0d673e86f288f784a551a74f3300518405af"
+    },
+    {
+      "source": "src/utils/jwt.js",
+      "sha256": "4f2bf3cecf50ab0aefdce649ec5eb90ac116b1301fcad62172199b2df2b4b58e"
+    },
+    {
+      "source": "src/config/env.js",
+      "sha256": "8de64d9d0a39be50df93239540fe754896169c49c2ba0b8f00dd51ffebba69cd"
+    },
+    {
+      "source": "src/tests/gmailIngestion.test.js",
+      "sha256": "6e268fbc39b4777dc3ed85a4355018a00cf136a0f1da1ea354ae4096bad6b7a6"
+    },
+    {
+      "source": "src/tests/microsoftIngestion.test.js",
+      "sha256": "8ddf5b435c3da51863fbc8415da78010dfb670c6018a676b6511c3955f30a28e"
+    },
+    {
+      "source": "src/tests/imapIngestion.test.js",
+      "sha256": "13927ebcc80bf44086b9db8ff6e5aabd9ec893c7537c4206e9e88c1c794e1e02"
+    },
+    {
+      "source": "src/tests/whatsappReal.test.js",
+      "sha256": "ac02214a337854a6b2790a1d37fba684cf8309f7681bccb458326fe8e1c21ef4"
+    },
+    {
+      "source": "src/tests/whatsappCoexistence.test.js",
+      "sha256": "80cb7ee8f4f877a1329a8b1c9feb520fe67f4af73be8bc4bd9010e634dcba2a0"
+    }
+  ],
+  "adaptations": [
+    "Dealer context and Autologx database",
+    "Sales automation replaces PMS hooks",
+    "Provider routes retain source security and delivery state machines",
+    "Hotel operations excluded"
+  ]
+}

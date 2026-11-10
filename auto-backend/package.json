@@ -1,0 +1,27 @@
+{
+  "name": "autologx-backend",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --import ./test/setup.js --test test/*.test.js src/tests/*.test.js",
+    "db:generate": "node node_modules/prisma/build/index.js generate",
+    "db:validate": "node node_modules/prisma/build/index.js validate",
+    "db:migrate": "node node_modules/prisma/build/index.js migrate deploy",
+    "dealer:create": "node scripts/provision-dealer.js"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.4.1",
+    "prisma": "^6.4.1",
+    "express": "^4.21.2",
+    "dotenv": "^16.4.7",
+    "jsonwebtoken": "^9.0.2",
+    "imapflow": "^2.3.0",
+    "mailparser": "^3.9.37",
+    "nodemailer": "^10.0.16"
+  }
+}

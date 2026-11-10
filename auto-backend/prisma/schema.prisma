@@ -1,0 +1,373 @@
+generator client {
+ provider = "prisma-client-js"
+}
+datasource db {
+ provider = "postgresql"
+ url = env("AUTOLOGX_DATABASE_URL")
+}
+model Dealer {
+ id String @id @default(uuid())
+ name String
+ email String @default("")
+ whatsappNumber String @default("")
+ onboardingSteps String @default("[]")
+ onboardingCompletedAt DateTime?
+ dmsSelection DealerDmsSelection?
+ aiMode String @default("Autonomous")
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+}
+model DealerDmsSelection {
+ id String @id @default(uuid())
+ dealerId String @unique
+ providerKey String
+ otherName String?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ dealer Dealer @relation(fields: [dealerId], references: [id], onDelete: Cascade)
+}
+model SalesLead {
+ id String @id @default(uuid())
+ dealerId String
+ guestId String
+ conversationId String
+ facts Json @default("{}")
+ scoring Json @default("{}")
+ handoffStatus String @default("none")
+ suggestions Json @default("[]")
+ appointmentStatus String?
+ updatedAt DateTime @updatedAt
+ @@unique([dealerId, guestId])
+ @@index([dealerId, handoffStatus])
+}
+
+model User {
+  id           String   @id @default(uuid())
+  dealerId      String?  
+  name         String
+  email        String   @unique
+  passwordHash String   @default("")
+  role         String
+  title        String   @default("Staff")
+  phone        String   @default("")
+  initials     String   @default("")
+  lastActive   String   @default("now")
+  whatsapp     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @default(now()) @updatedAt
+
+  @@index([dealerId])
+}
+
+model Guest {
+  id            String         @id
+  mewsId        String?
+  email         String?
+  phone         String?
+  dealerId       String         
+  name          String
+  room          String?
+  country       String
+  language      String
+  vip           Boolean        @default(false)
+  previousStays Int            @default(0)
+  tags          String         @default("[]") @db.VarChar(2048)
+  conversations Conversation[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([dealerId, name])
+  @@index([dealerId, mewsId])
+  @@index([dealerId])
+}
+
+model Conversation {
+  id             String    @id
+  guestId        String
+  stage          String
+  primaryChannel String
+  aiStatus       String
+  sentiment      String
+  subject        String
+  summary        String    @db.Text
+  suggestedReply String    @db.Text
+  knowledgeUsed  String    @default("[]") @db.VarChar(2048)
+  upsellIdeas    String    @default("[]") @db.VarChar(2048)
+  taskIds        String    @default("[]") @db.VarChar(2048)
+  escalation     String?   @db.Text
+  unread         Int       @default(0)
+  lastAt         String
+  aiHandledCount Int       @default(0)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  guest          Guest     @relation(fields: [guestId], references: [id], onDelete: Cascade)
+  messages       Message[]
+
+  @@index([guestId], map: "Conversation_guestId_idx")
+}
+
+model Message {
+  id             String       @id
+  conversationId String
+  author         String
+  channel        String
+  body           String       @db.Text
+  at             String
+  staffName      String?
+  knowledge      String       @default("[]")
+  buttons        String       @default("[]")
+  confidence     Float?
+  deliveryStatus String?      // WhatsApp delivery receipt: sent | delivered | read | failed
+  createdAt      DateTime     @default(now())
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId], map: "Message_conversationId_idx")
+}
+
+model ActivityItem {
+  id      String  @id
+  dealerId String  
+  at      String
+  kind    String
+  text    String
+  meta    String?
+
+  @@index([dealerId, at])
+  @@index([dealerId])
+}
+
+model WaThread {
+  id         String      @id
+  dealerId    String      
+  contact    String
+  phone      String
+  role       String
+  department String
+  messages   WaMessage[]
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @default(now()) @updatedAt
+
+  @@index([dealerId])
+}
+
+model WaMessage {
+  id        String   @id
+  threadId  String
+  dealerId   String   
+  from      String
+  body      String   @db.Text
+  at        String
+  buttons   String   @default("[]")
+  chosen    String?
+  createdAt DateTime @default(now())
+  thread    WaThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@index([threadId])
+  @@index([dealerId])
+}
+
+model EmailIntegration {
+  imapUser String?
+  smtpUser String?
+  imapPassword String? @db.Text
+  smtpPassword String? @db.Text
+  imapSecurity String?
+  smtpSecurity String?
+  imapMailboxKey String?
+  imapUidValidity String?
+  imapLastUid String?
+  imapRecoveryUntilUid String?
+  mailVerifiedAt DateTime?
+  id           String    @id @default(uuid())
+  dealerId      String    @unique
+  email        String
+  provider     String    @default("credentials")
+  imapHost     String?
+  imapPort     Int?
+  smtpHost     String?
+  smtpPort     Int?
+  accessToken  String?   @db.Text
+  refreshToken String?   @db.Text
+  tokenExpiry  DateTime?
+  scope        String?   @db.Text
+  watchExpiresAt DateTime?
+  watchError   String?   @db.Text
+  lastDeltaLink String? @db.Text
+  graphSubscriptionId String? @unique
+  graphClientState String?
+  microsoftConnectedAt DateTime?
+  microsoftRetryAt DateTime?
+  historyId    String?
+  lastSyncAt   DateTime?
+  status       String    @default("connected")
+  lastError    String?   @db.Text
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @default(now()) @updatedAt
+}
+
+model WhatsAppIntegration {
+  id                 String   @id @default(uuid())
+  dealerId            String
+  targetType         String
+  phoneNumber        String
+  displayPhoneNumber String?
+  phoneNumberId      String?
+  wabaId             String?
+  accessToken        String?  @db.Text
+  status             String   @default("connected")
+  lastError          String?  @db.Text
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @default(now()) @updatedAt
+
+  verifiedAt         DateTime?
+  tokenExpiresAt     DateTime?
+  lastInboundAt      DateTime?
+  lastOutboundAt     DateTime?
+  onboardingMode     String @default("standard")
+  historySyncStatus  String?
+  contactSyncStatus  String?
+  syncError          String? @db.Text
+  lastDeliveryStatus String?
+
+  @@unique([dealerId, targetType])
+  @@unique([phoneNumberId])
+  @@index([dealerId])
+}
+
+model AiConfig {
+  id            String   @id @default(uuid())
+  dealerId       String   @unique
+  tone          String   @default("warm")
+  autonomyLevel String   @default("Autonomous")
+  autoReply     Boolean  @default(true)
+  rulesJson     String?  @db.Text
+  updatedAt     DateTime @default(now()) @updatedAt
+}
+
+model OnboardingState {
+  id             String   @id @default(uuid())
+  dealerId        String   @unique
+  pmsDone        Boolean  @default(false)
+  dmsDone        Boolean  @default(false)
+  emailDone      Boolean  @default(false)
+  guestWaDone    Boolean  @default(false)
+  internalWaDone Boolean  @default(false)
+  kbDone         Boolean  @default(false)
+  usersDone      Boolean  @default(false)
+  aiDone         Boolean  @default(false)
+  currentStep    Int      @default(1)
+  updatedAt      DateTime @default(now()) @updatedAt
+}
+
+model ConsumedOAuthToken {
+  id         String   @id @default(uuid())
+  tokenHash  String   @unique
+  dealerId    String
+  purpose    String
+  consumedAt DateTime @default(now())
+  expiresAt  DateTime
+
+  @@index([expiresAt])
+  @@index([dealerId])
+}
+
+model GmailMailboxLock {
+  dealerId String @id
+  token String?
+  expiresAt DateTime?
+}
+
+model GmailInboundMessage {
+  id String @id
+  dealerId String
+  mailbox String
+  providerMessageId String
+  conversationId String
+  threadId String?
+  sender String
+  subject String
+  internetMessageId String?
+  receivedAt DateTime
+  suppressReply Boolean @default(false)
+  status String @default("pending")
+  automationResult Json?
+  replyStatus String @default("pending")
+  outboundMessageId String?
+  lastError String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([dealerId, mailbox, providerMessageId])
+  @@index([dealerId, status])
+}
+
+model MicrosoftInboundMessage {
+  id String @id
+  dealerId String
+  mailbox String
+  providerMessageId String
+  conversationId String
+  threadId String?
+  sender String
+  subject String
+  internetMessageId String?
+  receivedAt DateTime
+  suppressReply Boolean @default(false)
+  status String @default("pending")
+  automationResult Json?
+  replyStatus String @default("pending")
+  outboundMessageId String?
+  lastError String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([dealerId, mailbox, providerMessageId])
+  @@index([dealerId, status])
+}
+
+model MicrosoftSyncJob {
+  dealerId String @id
+  revision String
+  renew Boolean @default(false)
+  updatedAt DateTime @updatedAt
+}
+
+model ImapInboundMessage {
+  id String @id
+  dealerId String
+  mailboxKey String
+  mailbox String
+  providerMessageId String
+  conversationId String
+  threadId String?
+  sender String
+  subject String
+  internetMessageId String?
+  receivedAt DateTime
+  suppressReply Boolean @default(false)
+  status String @default("pending")
+  automationResult Json?
+  replyStatus String @default("pending")
+  outboundMessageId String?
+  lastError String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([dealerId, mailbox, providerMessageId])
+  @@index([dealerId, status])
+}
+
+model WhatsAppReceipt {
+  id String @id
+  dealerId String
+  phoneNumberId String
+  sender String
+  status String @default("pending")
+  replyText String? @db.Text
+  replyMessageId String?
+  providerMessageId String?
+  lastError String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([dealerId, status])
+}
