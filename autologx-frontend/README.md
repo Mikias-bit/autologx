@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Open the local URL shown by Vite. Any email/password signs in (demo only).
+Set VITE_API_BASE_URL using .env.example. Open the local URL shown by Vite. Choose **Open live WhatsApp inbox** and enter an AutoLogX manager access token. Other screens retain demo login and sample data.
 
 ## Deploy to Netlify
 
@@ -18,10 +18,21 @@ Open the local URL shown by Vite. Any email/password signs in (demo only).
 3. Build command: `npm run build`; publish directory: `dist`.
 4. `netlify.toml` includes the single-page-app redirect.
 
-## Important: demo-only
+## Live WhatsApp workspace
 
-- **No authentication, email, WhatsApp, calendar, inventory, CRM, or payments backend is implemented.**
-- Data is fictional. Buttons simulate actions in React state; some navigation state is kept in localStorage.
+- Conversations reads the authenticated dealer's customer WhatsApp conversations from Cloud Run, including phone numbers, incoming messages, automatic replies, and delivery status. It refreshes every five seconds; this works across Cloud Run instances.
+- Access uses the existing operator-issued manager JWT, held only in React memory. Reload, Lock inbox, or Sign out clears it. Never put manager tokens or Meta credentials in VITE variables or the deployment bundle.
+- The connection form calls the existing manager-only Meta verification endpoint. Enter the test Phone Number ID, WABA ID, and Meta access token there. The token is cleared after successful connection and saved encrypted by the backend.
+- Cloud Run FRONTEND_BASE_URL must contain the exact frontend origin. Multiple allowed origins are comma-separated. The backend now handles authenticated browser preflight requests.
+- Backend routes: GET /api/whatsapp/inbox and GET /api/whatsapp/inbox/:id. Latest 100 conversations and latest 200 messages per conversation are shown; only customer WhatsApp conversations are included.
+- This is a read-only inbox for recording the receive/automatic-reply flow. Manual reply composition and Embedded Signup are not included.
+- A verified callback alone does not link the number to a dealer. Complete **Connect test number** before sending your test inquiry.
+- Historical messages sent before the connection was saved are not imported. Send a fresh message afterward.
+
+## Remaining demo screens
+
+- Email UI, calendar, inventory, dashboard metrics, offers and settings remain demonstrations.
+- Demo buttons simulate actions in React state; some navigation state is kept in localStorage.
 - Vehicle photography uses remote Unsplash images; replace with licensed/dealer-supplied assets for production.
 - Charts, conversion numbers, and agent activity are illustrative.
 - Offer drafts require human review before any future sending or pricing commitment.

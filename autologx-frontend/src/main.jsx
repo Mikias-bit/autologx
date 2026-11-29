@@ -1,3 +1,4 @@
+import WhatsAppInbox from './WhatsAppInbox';
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -245,6 +246,7 @@ function Badge({ children, tone = "neutral" }) {
   return <span className={"badge badge-" + tone}>{children}</span>;
 }
 function App() {
+  const [workspaceToken, setWorkspaceToken] = useState('');
   const [screen, setScreen] = useState(
     () => localStorage.getItem("autologx_screen") || "login",
   );
@@ -326,6 +328,7 @@ function App() {
       .includes(search.toLowerCase()),
   );
   const connect = (k) => {
+    if (k === "whatsapp") { setScreen("app"); setPage("Conversations"); return; }
     setConnections((p) => ({ ...p, [k]: !p[k] }));
     notify("Demo connection state updated. No external service was contacted.");
   };
@@ -470,7 +473,7 @@ function App() {
             className="btn btn-primary"
             onClick={() => setPage("Conversations")}
           >
-            <MessageSquareText size={17} /> Open inbox · {unreadCount} unread
+            <MessageSquareText size={17} /> Open live inbox
           </button>,
         )}
         {attention && (
@@ -700,117 +703,7 @@ function App() {
       </div>
     </>
   );
-  const conversations = () => (
-    <>
-      {title(
-        "Conversations",
-        "All customer inquiries in one AI-powered inbox.",
-        <Badge tone="success">
-          AI answering {agentOn ? "enabled" : "paused"}
-        </Badge>,
-      )}
-      <div className="inbox">
-        <div className="inbox-list">
-          <div className="inbox-search">
-            <Search size={17} />
-            <input
-              placeholder="Search conversations"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-          {filtered.map((l) => (
-            <button
-              className={
-                "conversation-item " + (activeLead === l.id ? "active" : "")
-              }
-              key={l.id}
-              onClick={() => setActiveLead(l.id)}
-            >
-              <span className="avatar">{l.initials}</span>
-              <span>
-                <b>{l.name}</b>
-                <small>{l.vehicle}</small>
-                <small>
-                  {l.channel} · {l.time}
-                </small>
-              </span>
-              <span className="small-score">{l.score}</span>
-            </button>
-          ))}
-        </div>
-        <div className="chat-area">
-          <div className="chat-header">
-            <span className="avatar">{selected.initials}</span>
-            <div>
-              <b>{selected.name}</b>
-              <small>
-                {selected.channel} · {selected.vehicle}
-              </small>
-            </div>
-            <Badge tone="success">AI handled</Badge>
-          </div>
-          <div className="chat-messages">
-            <div className="date-divider">Today</div>
-            <div className="bubble customer">
-              Hi, is the {selected.vehicle} still available? I'd like some more
-              information.
-            </div>
-            <div className="bubble agent">
-              Hello {selected.name.split(" ")[0]}! Thanks for your interest. I
-              can help with specifications, financing options, and arranging a
-              visit. Would you like to book a showroom appointment?
-            </div>
-            <div className="bubble customer">
-              Yes, I'm interested. {selected.notes}
-            </div>
-            <div className="bubble agent">
-              Thanks! I've recorded your preferences and will help coordinate
-              the next step with our sales team.
-            </div>
-          </div>
-          <div className="chat-compose">
-            <input
-              placeholder="Type a demo message…"
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  notify("Demo only: message was not sent.");
-                  e.target.value = "";
-                }
-              }}
-            />
-            <button
-              className="btn btn-primary"
-              onClick={() => notify("Demo only: message was not sent.")}
-            >
-              <Send size={18} />
-            </button>
-          </div>
-        </div>
-        <div className="chat-context">
-          <h3>Lead intelligence</h3>
-          <div className="score-circle">
-            {selected.score}
-            <small>/100</small>
-          </div>
-          <p className="center muted">Qualification score</p>
-          <hr />
-          <small>Interested vehicle</small>
-          <b>{selected.vehicle}</b>
-          <small>Sales stage</small>
-          <b>{selected.stage}</b>
-          <small>AI summary</small>
-          <p>{selected.notes}</p>
-          <button
-            className="btn btn-outline full"
-            onClick={() => setPage("Leads")}
-          >
-            Open lead profile
-          </button>
-        </div>
-      </div>
-    </>
-  );
+  const conversations = () => <WhatsAppInbox token={workspaceToken} onTokenChange={setWorkspaceToken} />;
   const appointmentsPage = () => (
     <>
       {title(
@@ -1507,6 +1400,7 @@ function App() {
                 Sign in to dashboard <ArrowRight size={17} />
               </button>
             </form>
+            <button className="btn btn-outline full big" onClick={() => { setScreen("app"); setPage("Conversations"); }}>Open live WhatsApp inbox</button>
             <div className="divider-text">New to Autologx?</div>
             <button
               className="btn btn-outline full big"
@@ -1860,15 +1754,6 @@ function App() {
             >
               <I size={19} />
               {n}
-              {n === "Conversations" && (
-                <span
-                  className="nav-count"
-                  title={`${unreadCount} unread conversations`}
-                  aria-label={`${unreadCount} unread conversations`}
-                >
-                  {unreadCount}
-                </span>
-              )}
             </button>
           ))}
         </nav>
@@ -1883,6 +1768,7 @@ function App() {
           <button
             className="nav-item"
             onClick={() => {
+              setWorkspaceToken('');
               setScreen("login");
               setMobileNav(false);
             }}
@@ -1904,7 +1790,7 @@ function App() {
           </div>
           <div className="top-actions">
             <span className="demo-pill">
-              <i /> Demo workspace
+              {page === "Conversations" ? "WhatsApp workspace" : "Demo preview"}
             </span>
             <button
               className="icon-btn"
@@ -1926,7 +1812,7 @@ function App() {
         </main>
         <footer className="footer">
           © 2026 Autologx · AI Sales Automation{" "}
-          <span>Interactive frontend prototype · No real customer data</span>
+          <span>Live WhatsApp inbox / Other screens are demo previews</span>
         </footer>
       </div>
       {mobileNav && (
