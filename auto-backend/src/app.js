@@ -1,4 +1,6 @@
 import express from 'express';
+import { config } from './config/env.js';
+import { browserCors } from './middlewares/browserCors.js';
 import { prisma } from './config/database.js';
 import { authenticate } from './middlewares/auth.js';
 import { realtimeService } from './services/realtimeService.js';
@@ -11,10 +13,12 @@ import { microsoftPushHandler } from './modules/email/microsoft/runtime.js';
 import { microsoftWorkerRouter, microsoftManagerRouter } from './modules/email/microsoft/microsoftRoutes.js';
 import { imapWorkerRouter, imapManagerRouter } from './modules/email/imap/imapRoutes.js';
 import onboardingRoutes from './modules/onboarding/onboardingRoutes.js';
+import workspaceRoutes from './modules/workspace/workspaceRoutes.js';
 
 export function createApp() {
  const app = express();
  app.disable('x-powered-by');
+ app.use(browserCors(config.frontendUrls));
  app.use(express.json({ limit: '10mb', verify(req, res, body) { req.rawBody = Buffer.from(body); } }));
  app.get('/health', (req, res) => res.json({ service: 'autologx', status: 'ok' }));
  app.get('/api/health', async (req, res) => {
@@ -29,6 +33,7 @@ export function createApp() {
  app.use('/api/email/imap', imapManagerRouter);
  app.use('/api/email', emailRoutes);
  app.use('/api/onboarding', onboardingRoutes);
+ app.use('/api/workspace', workspaceRoutes);
  app.get('/api/email-integrations/google/callback', googleOAuthCallbackController);
  app.get('/api/email-integrations/microsoft/callback', microsoftOAuthCallbackController);
  app.use('/api/whatsapp', whatsappRoutes);

@@ -75,3 +75,12 @@ Inventory remains a provider interface in `src/inventory.js`. Inject a provider 
 Run `npm test`. This runs the ported provider regression suites plus Autologx domain, tenant-ownership and HTTP wiring tests with dummy test configuration. Prisma schema validation and client generation are also supported. These checks do not prove live OAuth, provider delivery, cloud resource setup or database migrations; validate those in staging before enabling real enquiries.
 
 The source delivery state machines preserve failed/uncertain outcomes and stop blind resends. Use provider delivery-review endpoints only after reconciling Sent Mail/Sent Items/provider records. Realtime events are process-local SSE, so multi-instance deployments need a shared event bus for cross-instance live UI updates. Durable database state remains authoritative. Set retention and deletion policies for stored contacts, messages and tokens.
+
+
+## Connected workspace API
+
+`GET /api/workspace` returns dealer-scoped profile, aggregated counts, recent leads and appointment requests, WhatsApp/email conversations, redacted integration state, and a manager-only team directory. `GET /api/workspace/conversations/:id` enforces dealer ownership and returns up to 200 recent messages. Lists are limited to 100 records; counts use separate aggregate queries covering the whole workspace.
+
+Managers may update workspace name/email with `PUT /api/workspace/settings` and the reply gates with `PUT /api/workspace/automation` (`{"autoReply":false}`). Tenant IDs are never accepted as editable settings. Responses are not cacheable. Existing frontend CORS uses the exact comma-separated `FRONTEND_BASE_URL` allowlist.
+
+The UI displays real records only. Unimplemented inventory/calendar/offer capabilities are explicitly unavailable, and historical test conversations are not deleted. Workspace tests cover authenticated access, dealer scoping, credential redaction, aggregate counts, and role restrictions.

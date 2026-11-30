@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { authenticate } from '../../middlewares/auth.js';
 import { errorResponse } from '../../utils/response.js';
+import { prisma } from '../../config/database.js';
+import { createWhatsAppInbox } from './WhatsAppInboxService.js';
 import { getThreads, handleAction, verifyWebhook, handleWebhook, sendTestMessage, handleEmbeddedSignupExchange,
  replyToWhatsAppThread, handleManualConnect, getWhatsAppStatusController, disconnectWhatsAppController } from './whatsappController.js';
 export const requireWhatsAppManager = (req, res, next) => {
@@ -10,6 +12,15 @@ export const requireWhatsAppManager = (req, res, next) => {
  next();
 };
 const router = Router();
+const inbox = createWhatsAppInbox(prisma);
+router.get('/inbox', authenticate, async (req, res, next) => {
+ try { res.set('Cache-Control', 'no-store').json({ success: true, data: await inbox.list(req.user.dealerId) }); }
+ catch (error) { next(error); }
+});
+router.get('/inbox/:id', authenticate, async (req, res, next) => {
+ try { res.set('Cache-Control', 'no-store').json({ success: true, data: await inbox.detail(req.user.dealerId, req.params.id) }); }
+ catch (error) { next(error); }
+});
 router.get('/webhook', verifyWebhook);
 router.post('/webhook', handleWebhook);
 router.get('/threads', authenticate, getThreads);
