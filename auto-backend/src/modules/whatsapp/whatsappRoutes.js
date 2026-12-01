@@ -3,6 +3,10 @@ import { authenticate } from '../../middlewares/auth.js';
 import { errorResponse } from '../../utils/response.js';
 import { prisma } from '../../config/database.js';
 import { createWhatsAppInbox } from './WhatsAppInboxService.js';
+import { createWhatsAppManualService } from './WhatsAppManualService.js';
+import { withGmailMailboxLock } from '../email/gmail/runtime.js';
+import { WhatsAppMessagingService } from './WhatsAppMessagingService.js';
+import { createMetaClient } from './MetaClient.js';
 import { getThreads, handleAction, verifyWebhook, handleWebhook, sendTestMessage, handleEmbeddedSignupExchange,
  replyToWhatsAppThread, handleManualConnect, getWhatsAppStatusController, disconnectWhatsAppController } from './whatsappController.js';
 export const requireWhatsAppManager = (req, res, next) => {
@@ -13,6 +17,17 @@ export const requireWhatsAppManager = (req, res, next) => {
 };
 const router = Router();
 const inbox = createWhatsAppInbox(prisma);
+const messaging = new WhatsAppMessagingService({ db: prisma, request: createMetaClient() });
+const manual = createWhatsAppManualService({ db: prisma, withLock: withGmailMailboxLock, send: options => messaging.send(options) });
+for (const [path, method] of [['reply', 'reply'], ['handling', 'handling']]) {
+ router.post(`/conversations/:id/${path}`, authenticate, async (req, res, next) => {
+  try { res.set('Cache-Control', 'no-store').json({ success: true, data: await manual[method](req.user, req.params.id, req.body) }); }
+  catch (error) {
+   if ([400, 403, 404, 409, 422, 503].includes(error.status)) return errorResponse(res, error.message, error.status);
+   next(error);
+  }
+ });
+}
 router.get('/inbox', authenticate, async (req, res, next) => {
  try { res.set('Cache-Control', 'no-store').json({ success: true, data: await inbox.list(req.user.dealerId) }); }
  catch (error) { next(error); }
