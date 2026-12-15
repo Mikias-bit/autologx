@@ -25,8 +25,8 @@ The messaging modules keep their original structure. Hotel context is renamed to
 1. Create a dedicated Autologx PostgreSQL database. Copy `.env.example` to `.env`, set `AUTOLOGX_DATABASE_URL`, and generate independent `JWT_SECRET` and `DB_ENCRYPTION_KEY` values. No Hotelogx credentials or environment files were copied.
 2. Run `npm ci` and `npm run db:generate` in this directory.
 3. Review the initial Prisma migration and run `npm run db:migrate` against the new database. This replaces the earlier, unapplied draft SQL schema; it is not an upgrade path for anyone who independently applied that draft.
-4. Provision a dealer and manager with `npm run dealer:create -- "Dealer name" manager@example.com`. This explicitly creates database records and prints a signed manager token. Treat the output as a credential. This local administrative command is the initial provisioning path; an end-user login UI is not included.
-5. Run `npm start`. Use the manager token as `Authorization: Bearer TOKEN` on dealer APIs. All dealer context is derived from the authenticated user; no opt-in dealer list or default Hotelogx tenant exists.
+4. Configure invited login and approve the manager using [Invited onboarding](INVITED_ONBOARDING.md). Use its existing-dealer migration option for an existing workspace. The older `dealer:create` command remains a legacy administrative provisioning tool; it does not create an Identity invitation.
+5. Run `npm start`. The invited-login frontend obtains the application bearer session for dealer APIs. All dealer context is derived from the authenticated user; no opt-in dealer list or default Hotelogx tenant exists.
 6. Connect the required provider accounts using the endpoints below. Configure each provider's Autologx callback URLs and separate cloud resource settings. For containers: `docker build -t autologx auto-backend` from the repository root.
 
 The schema/client contain only messaging, contact, user and sales models. No live migration, account authorization, provider message or deployment was performed during implementation.
@@ -75,3 +75,40 @@ Inventory remains a provider interface in `src/inventory.js`. Inject a provider 
 Run `npm test`. This runs the ported provider regression suites plus Autologx domain, tenant-ownership and HTTP wiring tests with dummy test configuration. Prisma schema validation and client generation are also supported. These checks do not prove live OAuth, provider delivery, cloud resource setup or database migrations; validate those in staging before enabling real enquiries.
 
 The source delivery state machines preserve failed/uncertain outcomes and stop blind resends. Use provider delivery-review endpoints only after reconciling Sent Mail/Sent Items/provider records. Realtime events are process-local SSE, so multi-instance deployments need a shared event bus for cross-instance live UI updates. Durable database state remains authoritative. Set retention and deletion policies for stored contacts, messages and tokens.
+
+## Dealer onboarding and DMS identification
+
+Manager-authenticated onboarding endpoints:
+
+- `GET /api/onboarding/status`: DMS choice, verified sales email, and customer WhatsApp connection progress.
+- `GET /api/onboarding/dms-options`: initial provider catalogue plus Other DMS, Our own software, No DMS and Not sure.
+- `GET /api/onboarding/dms`: current dealer selection.
+- `PUT /api/onboarding/dms`: `{ "providerKey": "autoflex" }` or `{ "providerKey": "other", "otherName": "System name" }`.
+- `POST /api/onboarding/complete`: requires a recorded DMS answer and connected email and customer WhatsApp accounts. Returns 409 with missing steps otherwise.
+
+Apply migration `202611100002_dealer_dms_onboarding` using the normal migration command. The answer is stored separately from inventory connectivity. No DMS API is implemented or marked connected by selecting a provider. Not sure and No DMS are valid recorded answers. Only authenticated managers can change onboarding; client-supplied dealer IDs and connection flags are rejected. Existing provider connection flows remain authoritative. Disconnections and expired WhatsApp credentials are reflected when status is read, even after onboarding was previously completed. This implements backend endpoints; a visual onboarding frontend is not included.
+
+Initial catalogue names are based on vendor information: [Autoflex](https://www.autoflex.nl/), [Keyloop](https://keyloop.com/sg/products/keyloop-autoline-dms), [Pinewood.AI](https://pinewood.ai/na/automotive-intelligence-platform/), [incadea](https://www.incadea.com/media/32qg523w/incadeacommercialvehiclestrucks_web.pdf). Inclusion identifies a dealer's system and does not imply partnership or integration support.
+
+## Sharing cloud infrastructure with Hotelogx
+
+The cloud project, billing account and database hosting instance can be shared. Use a separate Autologx service/deployment, database and credentials, Pub/Sub topic/subscription, Cloud Tasks queue, worker identities, and callback routes. A shared domain with separate routed paths is also possible. Never point Autologx at Hotelogx's live database or simply copy its live callback configuration.
+
+A deliberately shared messaging gateway could use one endpoint, verify provider notifications, resolve product/account ownership, and forward them to the appropriate service. That gateway has not been implemented here. The current backend resolves dealer ownership only from the Autologx database.
+
+Multiple consumers of one Pub/Sub subscription divide the messages; they do not each receive a copy. Separate subscriptions on one topic each receive notifications, so shared topics require explicit filtering/routing and mailbox ownership controls. Separate topics and subscriptions are the simplest initial deployment. See [Pub/Sub overview](https://docs.cloud.google.com/pubsub/docs/pubsub-basics) and [Microsoft webhook delivery](https://learn.microsoft.com/en-us/graph/change-notifications-delivery-webhooks).
+
+
+## Browser WhatsApp inbox
+
+The Netlify Conversations screen uses `GET /api/whatsapp/inbox` and `GET /api/whatsapp/inbox/:id` with the existing dealer JWT. These routes expose customer conversations (not the separate internal staff threads), redact provider credentials, and limit reads to the authenticated dealer. They return the latest 100 conversations and 200 messages per selected conversation. The UI polls durable state every five seconds.
+
+`FRONTEND_BASE_URL` is a comma-separated allowlist of exact browser origins, e.g. `https://app.autologx.com,https://autologx-app.netlify.app`. Authenticated preflight requests are supported; provider webhooks without Origin continue to work.
+
+An operator can create/reuse a test manager and save a token without printing it:
+
+```text
+node scripts/prepare-test-workspace.js info@autologx.com "AutoLogX Test" ../.local-private/autologx-manager-token.txt
+```
+
+Run only with the intended database and signing key in the environment. The script refuses to elevate an existing non-manager account. The output file is private credential material and must stay out of source control, uploads and recordings. Default tokens expire after seven days.

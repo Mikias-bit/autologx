@@ -1,0 +1,38 @@
+{
+  "project": "autologx",
+  "region": "europe-west4",
+  "backendUrl": "https://autologx-backend-kayex22pca-ez.a.run.app",
+  "frontendUrl": "https://app.autologx.com",
+  "image": "europe-west4-docker.pkg.dev/autologx/autologx-images/backend:live-workspace-20261130-1",
+  "mode": "active",
+  "database": "Neon - connected; migrations applied 2026-11-16",
+  "configuration": {
+    "NODE_ENV": "production",
+    "BACKEND_BASE_URL": "https://autologx-backend-kayex22pca-ez.a.run.app",
+    "FRONTEND_BASE_URL": "https://app.autologx.com,https://autologx-app.netlify.app",
+    "GOOGLE_OAUTH_REDIRECT_URI": "https://autologx-backend-kayex22pca-ez.a.run.app/api/email-integrations/google/callback",
+    "MICROSOFT_OAUTH_REDIRECT_URI": "https://autologx-backend-kayex22pca-ez.a.run.app/api/email-integrations/microsoft/callback",
+    "MICROSOFT_GRAPH_NOTIFICATION_URL": "https://autologx-backend-kayex22pca-ez.a.run.app/api/webhooks/email/microsoft/notifications",
+    "GOOGLE_PUBSUB_TOPIC": "projects/autologx/topics/autologx-gmail-events",
+    "GOOGLE_PUBSUB_SUBSCRIPTION": "projects/autologx/subscriptions/autologx-gmail-push",
+    "GOOGLE_PUBSUB_AUDIENCE": "https://autologx-backend-kayex22pca-ez.a.run.app/api/webhooks/email/google/pubsub",
+    "GOOGLE_PUBSUB_PUSH_SERVICE_ACCOUNT": "autologx-gmail-push@autologx.iam.gserviceaccount.com",
+    "GMAIL_WORKER_AUDIENCE": "https://autologx-backend-kayex22pca-ez.a.run.app/workers/gmail",
+    "GMAIL_WORKER_SERVICE_ACCOUNT": "autologx-gmail-worker@autologx.iam.gserviceaccount.com",
+    "MICROSOFT_WORKER_AUDIENCE": "https://autologx-backend-kayex22pca-ez.a.run.app/workers/microsoft",
+    "MICROSOFT_WORKER_SERVICE_ACCOUNT": "autologx-ms-worker@autologx.iam.gserviceaccount.com",
+    "IMAP_WORKER_AUDIENCE": "https://autologx-backend-kayex22pca-ez.a.run.app/workers/imap",
+    "IMAP_WORKER_SERVICE_ACCOUNT": "autologx-imap-worker@autologx.iam.gserviceaccount.com",
+    "MICROSOFT_TASK_QUEUE": "projects/autologx/locations/europe-west1/queues/autologx-microsoft-sync",
+    "MICROSOFT_OAUTH_TENANT_ID": "common",
+    "META_GRAPH_VERSION": "v25.0"
+  },
+  "migrationExecution": "autologx-migrate-4tf4n",
+  "databaseSecretVersion": "autologx-database-url:1",
+  "revision": "autologx-backend-00007-vfk",
+  "providerSecretReferences": {
+    "META_APP_ID": "autologx-meta-app-id:1",
+    "META_APP_SECRET": "autologx-meta-app-secret:1",
+    "META_WEBHOOK_VERIFY_TOKEN": "autologx-meta-verify-token:1"
+  }
+}

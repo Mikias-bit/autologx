@@ -8,7 +8,7 @@ test('standalone app mounts every channel and protects dealer and worker endpoin
   const base = `http://127.0.0.1:${server.address().port}`;
   try {
     assert.equal((await fetch(`${base}/health`)).status, 200);
-    for (const path of ['/api/email/status', '/api/leads', '/api/whatsapp/status', '/api/email/gmail/deliveries', '/api/email/microsoft/deliveries', '/api/email/imap/deliveries']) {
+    for (const path of ['/api/onboarding/status', '/api/onboarding/dms-options', '/api/email/status', '/api/leads', '/api/whatsapp/status', '/api/email/gmail/deliveries', '/api/email/microsoft/deliveries', '/api/email/imap/deliveries']) {
       assert.equal((await fetch(base + path)).status, 401, path);
     }
     for (const path of ['/api/workers/email/imap-poll', '/api/workers/email/microsoft-process', '/api/workers/email/gmail-poll']) {

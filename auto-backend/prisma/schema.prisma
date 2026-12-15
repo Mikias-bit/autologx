@@ -42,6 +42,8 @@ model SalesLead {
 }
 
 model User {
+  netlifyIdentityId String? @unique
+  netlifyIdentityIssuer String?
   id           String   @id @default(uuid())
   dealerId      String?  
   name         String
@@ -56,6 +58,21 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @default(now()) @updatedAt
 
+  @@index([dealerId])
+}
+
+model DealerOnboardingInvite {
+  id String @id @default(uuid())
+  dealerId String
+  email String @unique
+  name String
+  role String @default("manager")
+  approvedBy String
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  acceptedAt DateTime?
+  identityId String? @unique
+  revokedAt DateTime?
   @@index([dealerId])
 }
 

@@ -1,0 +1,9 @@
+.git
+.env
+.env.*
+node_modules
+.npm-cache
+test
+src/tests
+infra
+__pycache__

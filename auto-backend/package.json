@@ -7,7 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "start": "node src/server.js",
+    "start": "node src/entrypoint.js",
     "test": "node --import ./test/setup.js --test test/*.test.js src/tests/*.test.js",
     "db:generate": "node node_modules/prisma/build/index.js generate",
     "db:validate": "node node_modules/prisma/build/index.js validate",

@@ -9,6 +9,7 @@ export async function authenticate(req, res, next) {
     if (!decoded.id || !decoded.dealerId) throw new Error('Missing dealer identity');
     const user = await prisma.user.findUnique({ where: { id: decoded.id } });
     if (!user || user.dealerId !== decoded.dealerId) throw new Error('Dealer identity mismatch');
+    if (user.netlifyIdentityId && decoded.authProvider !== 'identity') throw new Error('Use invited account login');
     if (!await prisma.dealer.findUnique({ where: { id: user.dealerId } })) throw new Error('Dealer unavailable');
     req.user = { id: user.id, name: user.name, role: user.role, dealerId: user.dealerId };
     next();
