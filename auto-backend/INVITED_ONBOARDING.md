@@ -14,7 +14,42 @@ The application session lasts 30 minutes and is held in React memory. While sign
 2. Set backend `NETLIFY_IDENTITY_SITE_URL` to the canonical AutoLogX HTTPS frontend origin, without a path. Missing or invalid configuration denies Identity login. Keep `FRONTEND_BASE_URL` aligned with that origin for CORS.
 3. In the AutoLogX Netlify project, enable Identity, set registration to **Invite only**, set the canonical site URL, and use `/login` for invitation and password recovery links. Root links also work: the app handles Identity callbacks on every SPA entry path. Use this same Identity site for backend verification; do not reuse HotelogX's site or credentials.
 4. Deploy the frontend with its existing `VITE_API_BASE_URL`. There are no browser-side secrets. Identity flows require the deployed Netlify Identity endpoint; ordinary Vite localhost does not supply it.
-5. Approve an invitation using the trusted operator command below, then invite that exact email under **Netlify Identity > Users**. The command records approval but does not send mail. This implementation does not include HotelogX's operator approval UI or public access-request form.
+5. Approve an invitation using the trusted operator command below, then invite that exact email under **Netlify Identity > Users**. The command records approval but does not send the invitation email. Public access requests are supported; operator review uses the command-line workflow below rather than an in-app approval screen.
+
+## Login choices and access requests
+
+### Invitation sender
+
+The requested invitation sender is **info@autologx.com**. Configure this address as the custom sender in the AutoLogX site's Netlify Identity email settings, using that mailbox's SMTP provider and credentials. Netlify sends the invitation and recovery emails; changing backend `ACCESS_SMTP_FROM` does not change their sender. This preference is recorded locally but has not been applied to the live Netlify settings. See [Netlify custom sender configuration](https://docs.netlify.com/manage/security/secure-access-to-sites/identity/identity-generated-emails/).
+
+The confirmed mailbox receiving access requests for review is also **info@autologx.com**. Set backend `ACCESS_REQUEST_NOTIFY_TO=info@autologx.com`; this is recorded in `.env.example` but has not been applied to the live Cloud Run configuration.
+
+The login page offers **Existing users** (email/password sign-in) and **Invited users** (open the invitation email link to activate an account). Invitation callbacks open the password-acceptance form directly. Someone without an account or invitation can choose **Request access**, enter their full name, organization and email, and submit for review. Accepted users use Existing users on later visits. Older operator-token-only managers must first be explicitly migrated through the existing-dealer approval workflow; the choice does not create a password for those accounts automatically.
+
+Apply migration `202612150002_access_requests` before deploying this version. `POST /api/auth/request-access` saves a pending `DealerAccessRequest`; it never creates a user, dealership, invitation or session. Repeated submissions do not overwrite the original details or status. Public responses do not disclose whether the email already has an account. The endpoint has a bounded per-instance rate limit; configure shared platform limits if deploying multiple instances. A successfully saved request remains available even if notification delivery fails.
+
+To receive the requests by email, configure these **backend** settings using the confirmed review mailbox below.
+
+| Setting | Value |
+| --- | --- |
+| `ACCESS_REQUEST_NOTIFY_TO` | `info@autologx.com` — receives requests for review |
+| `ACCESS_SMTP_HOST` | SMTP server for the sending mailbox |
+| `ACCESS_SMTP_PORT` | `465` for implicit TLS, or `587` for required STARTTLS |
+| `ACCESS_SMTP_USER` | Sending mailbox username |
+| `ACCESS_SMTP_PASSWORD` | Mailbox/app password; store in Secret Manager |
+| `ACCESS_SMTP_FROM` | Authorized sender address; defaults to `ACCESS_SMTP_USER` |
+
+Notifications contain the submitted name, organization, email and request ID. The applicant sees an on-screen acknowledgement; their actual invitation is sent only after approval. No real notification or invitation is sent by local tests. Do not copy HotelogX mailbox credentials into AutoLogX or expose these settings through `VITE_` variables.
+
+From a trusted operator environment configured for AutoLogX:
+
+```powershell
+node scripts/manage-dealer-access.js list
+node scripts/manage-dealer-access.js notify REQUEST_ID
+node scripts/manage-dealer-access.js decline REQUEST_ID
+```
+
+`list` shows the oldest 100 pending requests. `notify` sends a pending notification after SMTP is configured. Approval through the command below marks a matching pending request as approved in the same transaction. Notifications are claimed before sending, so repeated submissions and concurrent workers cannot send duplicate emails. `sent` means SMTP acceptance, not guaranteed inbox delivery. `sending`, `failed` and `uncertain` records require operator inspection before reissuing; they are not retried automatically. Missing SMTP settings leave the notification pending without losing the request.
 
 Example operator approval file:
 

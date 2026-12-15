@@ -61,6 +61,18 @@ model User {
   @@index([dealerId])
 }
 
+model DealerAccessRequest {
+  id String @id @default(uuid())
+  email String @unique
+  name String
+  organization String
+  status String @default("pending")
+  notificationStatus String @default("pending")
+  notificationAttemptAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([status, createdAt])
+}
+
 model DealerOnboardingInvite {
   id String @id @default(uuid())
   dealerId String

@@ -19,6 +19,7 @@ export async function approveDealerAccess(db, input) {
     const user = await tx.user.findUnique({ where: { email } });
     if (user && (user.dealerId !== dealer.id || user.role !== 'manager' || user.netlifyIdentityId || input.linkExistingUser !== true)) throw new Error('Existing users require the same dealer/manager role and explicit linkExistingUser: true.');
     const invite = await tx.dealerOnboardingInvite.create({ data: { dealerId: dealer.id, email, name, role: 'manager', approvedBy: input.approvedBy.trim(), expiresAt } });
+    await tx.dealerAccessRequest.updateMany({ where: { email, status: 'pending' }, data: { status: 'approved' } });
     return { dealerId: dealer.id, email, invitationId: invite.id, expiresAt };
   });
 }

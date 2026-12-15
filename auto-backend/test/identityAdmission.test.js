@@ -48,7 +48,8 @@ test('HTTP admission ignores forged dealer and role; sessions last 30 minutes an
 
 test('approval requires explicit matching existing-account migration and never overwrites invitations', async () => {
   const f = fixture();
-  let created;
+  let created, requestUpdate;
+  f.db.dealerAccessRequest.updateMany = async args => { requestUpdate = args; return { count: 1 }; };
   f.db.dealerOnboardingInvite.create = async ({ data }) => { created = data; return { id: 'new', ...data }; };
   const input = { email: 'manager@example.com', name: 'Manager', dealerId: 'approved-dealer', approvedBy: 'operator' };
   await assert.rejects(approveDealerAccess(f.db, input), /already exists/);
@@ -57,6 +58,7 @@ test('approval requires explicit matching existing-account migration and never o
   await assert.rejects(approveDealerAccess(f.db, input), /explicit linkExistingUser/);
   await approveDealerAccess(f.db, { ...input, linkExistingUser: true });
   assert.equal(created.dealerId, 'approved-dealer'); assert.equal(created.role, 'manager');
+  assert.deepEqual(requestUpdate, { where: { email: input.email, status: 'pending' }, data: { status: 'approved' } });
   f.users[0].dealerId = 'other';
   await assert.rejects(approveDealerAccess(f.db, { ...input, linkExistingUser: true }), /same dealer/);
 });
@@ -85,6 +87,7 @@ function fixture() {
   const identity = { id: 'identity', email: 'manager@example.com', issuer };
   let chain = Promise.resolve();
   const db = {
+    dealerAccessRequest: { updateMany: async () => ({ count: 0 }) },
     $executeRaw: async () => {},
     $transaction: fn => { const next = chain.then(() => fn(db)); chain = next.catch(() => {}); return next; },
     dealer: { findUnique: async ({ where }) => where.id === 'approved-dealer' ? { id: where.id, onboardingCompletedAt: null } : null },

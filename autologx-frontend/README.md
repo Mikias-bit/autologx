@@ -8,6 +8,8 @@ Set `VITE_API_BASE_URL` using `.env.example`, then run `npm ci` and `npm run dev
 
 Sign in with your invited email and password. Identity is verified against an operator-approved dealership before an application session is issued. See [Invited onboarding](../auto-backend/INVITED_ONBOARDING.md) for migration, Netlify Identity and Meta configuration. Never put credentials in Vite environment variables or source control.
 
+The login page offers Existing users and Invited users. People without an account or invitation can request access with their full name, organization and email. Requests are saved for operator review; they grant no access automatically. Backend SMTP settings enable review notifications, and an approved applicant receives an invitation through Netlify Identity.
+
 ## Connected features
 
 - Overview and Analytics: server-calculated, all-time counts of conversations, incoming messages, leads, qualification, and appointment requests.

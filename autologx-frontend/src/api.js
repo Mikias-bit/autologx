@@ -7,7 +7,7 @@ export async function apiRequest(path, token, { body, signal, method = body ? 'P
   try {
     response = await fetch(`${apiBase}${path}`, {
       method, signal,
-      headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
       cache: 'no-store',
     });
