@@ -3,3 +3,6 @@ node_modules/
 .env
 .env.*
 !.env.example
+.local-private/
+autologx-frontend/dist/
+autologx-frontend/netlify-upload.zip

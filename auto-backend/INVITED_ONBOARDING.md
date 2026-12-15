@@ -63,7 +63,7 @@ Reference: [Meta Embedded Signup implementation](https://developers.facebook.com
 
 The HotelogX-style welcome/checklist/detail flow loads the approved dealership, saves profile and DMS choices, connects Google/Microsoft or verified IMAP/SMTP email, connects WhatsApp through Meta, reviews the team and saves automatic-reply settings. New dealerships start in manual mode. Required DMS/email/WhatsApp readiness comes from persisted backend records; a browser checkbox cannot complete a connection. Email OAuth returns to `/onboarding`, and the Identity session restores access. Completion is checked again by the server.
 
-DMS identification does not implement inventory synchronization. Calendar booking and hotel-specific PMS/knowledge steps are not implemented. The team step reviews current members; additional invitations are arranged by the operator. Other existing dashboard/demo screens are outside this change. The live WhatsApp inbox is the landing page after completed setup.
+DMS identification does not implement inventory synchronization. Calendar booking and hotel-specific PMS/knowledge steps are not implemented. The team step reviews current members; additional invitations are arranged by the operator. The merged workspace uses live backend records for its dashboard, conversations and other supported features. Manual WhatsApp replies and human takeover are retained. The workspace overview opens after completed setup.
 
 ## Verification
 

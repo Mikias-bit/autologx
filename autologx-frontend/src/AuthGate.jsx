@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { acceptInvite, exchangeIdentitySession, hasCallback, identityCallback, identityLogin, sdk } from './identity';
 import { apiRequest } from './api';
 
@@ -45,11 +45,11 @@ export default function AuthGate({ children }) {
     }, 20 * 60 * 1000);
     return () => { active = false; clearInterval(timer); };
   }, [session?.user.id]);
-  async function logout() {
+  const logout = useCallback(async () => {
     setSession(null); setPassword(''); setConfirm(''); setInvite(''); setMode('signin');
     localStorage.removeItem('autologx_screen');
     try { await sdk.logout(); } catch { setError('Signed out of AutoLogX. Identity sign-out could not complete; close this browser on a shared device.'); }
-  }
+  }, []);
   async function submit(event) {
     event.preventDefault(); setBusy(true); setError(''); setNotice('');
     try {

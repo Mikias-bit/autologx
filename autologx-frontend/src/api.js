@@ -23,5 +23,6 @@ export async function apiRequest(path, token, { body, signal, method = body ? 'P
     error.status = response.status;
     throw error;
   }
+  if (!payload || payload.success === false) throw new Error(payload?.message || 'The backend returned an invalid response.');
   return payload?.data;
 }

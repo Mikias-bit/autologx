@@ -86,7 +86,7 @@ Manager-authenticated onboarding endpoints:
 - `PUT /api/onboarding/dms`: `{ "providerKey": "autoflex" }` or `{ "providerKey": "other", "otherName": "System name" }`.
 - `POST /api/onboarding/complete`: requires a recorded DMS answer and connected email and customer WhatsApp accounts. Returns 409 with missing steps otherwise.
 
-Apply migration `202611100002_dealer_dms_onboarding` using the normal migration command. The answer is stored separately from inventory connectivity. No DMS API is implemented or marked connected by selecting a provider. Not sure and No DMS are valid recorded answers. Only authenticated managers can change onboarding; client-supplied dealer IDs and connection flags are rejected. Existing provider connection flows remain authoritative. Disconnections and expired WhatsApp credentials are reflected when status is read, even after onboarding was previously completed. This implements backend endpoints; a visual onboarding frontend is not included.
+Apply migration `202611100002_dealer_dms_onboarding` using the normal migration command. The answer is stored separately from inventory connectivity. No DMS API is implemented or marked connected by selecting a provider. Not sure and No DMS are valid recorded answers. Only authenticated managers can change onboarding; client-supplied dealer IDs and connection flags are rejected. Existing provider connection flows remain authoritative. Disconnections and expired WhatsApp credentials are reflected when status is read, even after onboarding was previously completed. The invited-login frontend provides a saved setup checklist; see INVITED_ONBOARDING.md.
 
 Initial catalogue names are based on vendor information: [Autoflex](https://www.autoflex.nl/), [Keyloop](https://keyloop.com/sg/products/keyloop-autoline-dms), [Pinewood.AI](https://pinewood.ai/na/automotive-intelligence-platform/), [incadea](https://www.incadea.com/media/32qg523w/incadeacommercialvehiclestrucks_web.pdf). Inclusion identifies a dealer's system and does not imply partnership or integration support.
 
@@ -112,3 +112,12 @@ node scripts/prepare-test-workspace.js info@autologx.com "AutoLogX Test" ../.loc
 ```
 
 Run only with the intended database and signing key in the environment. The script refuses to elevate an existing non-manager account. The output file is private credential material and must stay out of source control, uploads and recordings. Default tokens expire after seven days.
+
+
+## Connected workspace API
+
+`GET /api/workspace` returns dealer-scoped profile, aggregated counts, recent leads and appointment requests, WhatsApp/email conversations, redacted integration state, and a manager-only team directory. `GET /api/workspace/conversations/:id` enforces dealer ownership and returns up to 200 recent messages. Lists are limited to 100 records; counts use separate aggregate queries covering the whole workspace.
+
+Managers may update workspace name/email with `PUT /api/workspace/settings` and the reply gates with `PUT /api/workspace/automation` (`{"autoReply":false}`). Tenant IDs are never accepted as editable settings. Responses are not cacheable. Existing frontend CORS uses the exact comma-separated `FRONTEND_BASE_URL` allowlist.
+
+The UI displays real records only. Unimplemented inventory/calendar/offer capabilities are explicitly unavailable, and historical test conversations are not deleted. Workspace tests cover authenticated access, dealer scoping, credential redaction, aggregate counts, and role restrictions.
