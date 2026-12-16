@@ -5,6 +5,7 @@ import { createSalesAutomation } from '../src/modules/conversations/aiService.js
 function database(dealerId = 'dealer-a') {
   let lead = null; const messages = [];
   const db = {
+    dealer: { findUnique: async () => ({ id: dealerId, accessPlan: 'standard' }) },
     conversation: { findFirst: async ({ where }) => where.guest.dealerId === dealerId ? { id: 'conv', guestId: 'buyer', aiStatus: 'ai-handling' } : null },
     salesLead: { findUnique: async () => lead, upsert: async ({ create, update }) => { lead = lead ? { ...lead, ...update } : create; return lead; } },
     message: { create: async ({ data }) => { messages.push(data); return data; } },

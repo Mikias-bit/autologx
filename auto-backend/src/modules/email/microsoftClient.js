@@ -1,3 +1,4 @@
+import { reserveTrialMessage } from '../auth/trialAccess.js';
 import { MicrosoftGraphEmailAdapter } from './microsoft/MicrosoftGraphEmailAdapter.js';
 import { config } from '../../config/env.js';
 import { prisma } from '../../config/database.js';
@@ -388,6 +389,7 @@ export const microsoftClient = {
     const adapter = new MicrosoftGraphEmailAdapter(integration, { getToken: id => this.getValidAccessTokenForDealer(id) });
     // Graph conversationId is NOT a message ID. Use the persisted inbound message ID.
     const target = targetMessageId || messageId;
+    await reserveTrialMessage(prisma, dealerId);
     if (target) return adapter.reply({ targetMessageId: target, bodyText: content || bodyHtml });
     const recipients = recipient.split(',').map(value => ({ emailAddress: { address: value.replace(/.*<(.+?)>.*/, '$1').trim() } }));
     if (recipients.some(r => !r.emailAddress.address.includes('@'))) throw new Error('Invalid recipient');

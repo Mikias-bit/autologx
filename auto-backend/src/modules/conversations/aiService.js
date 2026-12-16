@@ -1,3 +1,4 @@
+import { trialStatus } from '../auth/trialAccess.js';
 import { randomUUID } from 'node:crypto';
 import { prisma } from '../../config/database.js';
 import { InventoryGateway } from '../../inventory.js';
@@ -10,6 +11,7 @@ export function createSalesAutomation({ db = prisma, inventory = new InventoryGa
     const work = async tx => {
       const conversation = await tx.conversation.findFirst({ where: { id: conversationId, guest: { dealerId } }, include: { guest: true } });
       if (!conversation) throw new Error('Conversation does not belong to this dealer');
+      if (!trialStatus(await tx.dealer.findUnique({ where: { id: dealerId } })).canSend) return { replyText: '', message: null, requiresApproval: true, aiStatus: 'human-takeover', knowledgeUsed: [] };
       const key = { dealerId_guestId: { dealerId, guestId: conversation.guestId } };
       const existing = await tx.salesLead.findUnique({ where: key });
       const stock = await inventory.search(dealerId, messageText);

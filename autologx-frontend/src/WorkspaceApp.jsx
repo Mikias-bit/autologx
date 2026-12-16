@@ -73,7 +73,7 @@ export default function WorkspaceApp({ session, logout }) {
   const changePage = next => { setPage(next); setMobileNav(false); setNotice(''); };
   const openIntegrations = <button className="btn btn-primary" onClick={() => changePage('Integrations')}>Manage integrations</button>;
 
-  if (page === 'Setup wizard' && data.user.role === 'manager') return <OnboardingWizard token={token} onExit={logout} onComplete={workspace => {
+  if (page === 'Setup wizard' && data.user.role === 'manager' && data.access?.active !== false) return <OnboardingWizard token={token} onExit={logout} onComplete={workspace => {
     setData(workspace); refresh(); changePage('Overview'); history.replaceState(null, '', '/');
   }}/>;
 
@@ -106,7 +106,7 @@ export default function WorkspaceApp({ session, logout }) {
     <nav>{nav.filter(([name]) => name !== 'Setup wizard' || canManage).map(([name, Icon]) => <button key={name} className={`nav-item ${page === name ? 'selected' : ''}`} aria-current={page === name ? 'page' : undefined} onClick={() => changePage(name)}><Icon size={19}/>{name}</button>)}</nav>
     <div className="sidebar-bottom"><div className="agent-mini"><b>Automatic replies</b><small>{data.automation.autoReply ? 'Enabled' : 'Paused'}</small></div><button className="nav-item" onClick={logout}><LogOut size={18}/> Sign out</button></div>
   </aside><div className="main"><header className="topbar"><button className="icon-btn hamburger" aria-label="Open menu" onClick={() => setMobileNav(true)}><Menu size={22}/></button><div className="breadcrumb">Workspace / <b>{page}</b></div><div className="top-actions"><button className="btn btn-outline" onClick={refresh}><RefreshCw size={16}/> Refresh</button><span className="avatar small-avatar">{initials(data.user.name)}</span><span>{data.user.name}</span></div></header>
-    <main className="main-content"><div className="page-heading"><div><h1>{page}</h1><p>{data.dealer.name}</p></div><span className="live-updated">Updated {date(data.fetchedAt)}</span></div>
+    <main className="main-content">{data.access?.plan === 'trial' && <div className="login-notice" role="status">{data.access.active ? `Trial ends ${date(data.access.endsAt)}. ${data.access.remainingMessages} of ${data.access.messageLimit} outgoing message attempts remaining.` : 'Your trial has ended. Your workspace is read-only.'} Contact <a href="mailto:info@autologx.com">info@autologx.com</a> to continue after your trial.</div>}<div className="page-heading"><div><h1>{page}</h1><p>{data.dealer.name}</p></div><span className="live-updated">Updated {date(data.fetchedAt)}</span></div>
       {error && <div className="wa-error" role="alert">{error} Displayed records may be out of date.</div>}{notice && <div className="notice" role="status">{notice}</div>}
       <React.Fragment key={page}>{pages[page]}</React.Fragment>
     </main><footer className="footer">AutoLogX<span>Connected workspace · Data refreshes every 15 seconds</span></footer>

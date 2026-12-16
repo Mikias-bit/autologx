@@ -6,6 +6,12 @@ datasource db {
  url = env("AUTOLOGX_DATABASE_URL")
 }
 model Dealer {
+ accessPlan String @default("standard")
+ trialStartedAt DateTime?
+ trialEndsAt DateTime?
+ trialMessageLimit Int @default(200)
+ trialMessagesUsed Int @default(0)
+ companyAddress String?
  id String @id @default(uuid())
  name String
  email String @default("")
@@ -62,6 +68,13 @@ model User {
 }
 
 model DealerAccessRequest {
+  companyAddress String?
+  verificationTokenHash String? @unique
+  verificationExpiresAt DateTime?
+  verificationSentAt DateTime?
+  verificationWindowStart DateTime?
+  verificationSendCount Int @default(0)
+  verifiedAt DateTime?
   id String @id @default(uuid())
   email String @unique
   name String
@@ -74,6 +87,7 @@ model DealerAccessRequest {
 }
 
 model DealerOnboardingInvite {
+  deliveryStatus String @default("manual-review")
   id String @id @default(uuid())
   dealerId String
   email String @unique

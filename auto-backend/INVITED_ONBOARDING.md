@@ -2,6 +2,8 @@
 
 Implemented locally on 15 December 2026. Deploy the backend, migration and frontend together. No live migration, invitation or Meta authorization was performed by this change.
 
+Automatic email-verified trials are also available. See [AUTOMATIC_TRIALS.md](AUTOMATIC_TRIALS.md) for the new flow, migration and deployment settings. The manual request/approval instructions below apply when `AUTOLOGX_AUTO_TRIAL_ENABLED` is disabled. Existing-user migration still requires the explicit operator workflow.
+
 ## Login and approval
 
 The login flow follows HotelogX One's Netlify Identity pattern. An operator approves an email for a specific dealership in PostgreSQL, then sends a Netlify invitation. The recipient sets a password; subsequent sign-ins use email and password. Identity alone never grants dealership access. The backend verifies the session against its configured Identity service and atomically binds the verified identity to the approved dealership and manager role. Browser roles, email claims and dealer IDs are not trusted.

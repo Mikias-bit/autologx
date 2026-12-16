@@ -1,4 +1,5 @@
-﻿const fail = (message, status = 403) => Object.assign(new Error(message), { status });
+import { beginTrial, trialStatus } from './trialAccess.js';
+const fail = (message, status = 403) => Object.assign(new Error(message), { status });
 export function identityIssuer(siteUrl) {
   let url;
   try { url = new URL(siteUrl); } catch { throw fail('Identity login is not configured.', 503); }
@@ -46,10 +47,11 @@ export function createIdentityAdmission({ db, verify = verifyIdentitySession, no
           data: { acceptedAt: now(), identityId: identity.id } });
         if (claimed.count !== 1) throw fail('The invitation is no longer active. Please contact AutoLogX.');
       }
-      const dealer = await tx.dealer.findUnique({ where: { id: user.dealerId } });
+      let dealer = await tx.dealer.findUnique({ where: { id: user.dealerId } });
       if (!dealer) throw fail('The approved dealer is unavailable.');
+      dealer = await beginTrial(tx, dealer, now());
       const { passwordHash, netlifyIdentityId, netlifyIdentityIssuer, ...safeUser } = user;
-      return { user: safeUser, onboardingRequired: user.role === 'manager' && !dealer.onboardingCompletedAt };
+      return { user: safeUser, access: trialStatus(dealer, now()), onboardingRequired: user.role === 'manager' && !dealer.onboardingCompletedAt && trialStatus(dealer, now()).active };
     });
   };
 }

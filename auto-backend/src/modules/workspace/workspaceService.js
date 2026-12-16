@@ -1,3 +1,4 @@
+import { trialStatus } from '../auth/trialAccess.js';
 import { verifiedConnection } from '../whatsapp/MetaClient.js';
 import { emailConnectionState } from '../onboarding/onboardingService.js';
 import { describeDms, DMS_OPTIONS } from '../onboarding/dmsCatalog.js';
@@ -17,7 +18,7 @@ export function createWorkspaceService(db, env = process.env) {
   return {
     async read(user) {
       const dealerId = user.dealerId;
-      const dealer = await db.dealer.findUnique({ where: { id: dealerId }, select: { id: true, name: true, email: true, aiMode: true } });
+      const dealer = await db.dealer.findUnique({ where: { id: dealerId }, select: { id: true, name: true, email: true, aiMode: true, accessPlan: true, trialStartedAt: true, trialEndsAt: true, trialMessageLimit: true, trialMessagesUsed: true } });
       if (!dealer) throw fail('Workspace not found', 404);
       const scope = { guest: { dealerId } };
       const [profile, team, conversations, leads, appointmentRequests, leadCount, qualifiedCount, requestCount, channelCounts, messageCounts, ai, email, whatsapp, dms] = await Promise.all([
@@ -46,14 +47,14 @@ export function createWorkspaceService(db, env = process.env) {
         received: messageCounts.filter(item => item.channel === row.primaryChannel && item.author === 'guest').reduce((sum, item) => sum + item._count._all, 0),
         sentOrDrafted: messageCounts.filter(item => item.channel === row.primaryChannel && item.author !== 'guest').reduce((sum, item) => sum + item._count._all, 0) }));
       return {
-        dealer, user: profile, team,
+        dealer, access: trialStatus(dealer), user: profile, team,
         counts: { conversations: channelCounts.reduce((sum, row) => sum + row._count._all, 0), leads: leadCount, qualifiedLeads: qualifiedCount, appointmentRequests: requestCount,
           receivedMessages: messageCounts.filter(row => row.author === 'guest').reduce((sum, row) => sum + row._count._all, 0) },
         channels,
         conversations: conversations.map(row => ({ id: row.id, subject: row.subject, channel: row.primaryChannel, aiStatus: row.aiStatus, lastAt: row.lastAt,
           contact: contact(row.guest), preview: row.messages[0]?.body || row.summary })),
         leads: leads.map(describeLead), appointmentRequests: appointmentRequests.map(describeLead),
-        automation: { autoReply: ai?.autoReply !== false && dealer.aiMode === 'Autonomous', engine: 'rules' },
+        automation: { autoReply: ai?.autoReply !== false && dealer.aiMode === 'Autonomous' && trialStatus(dealer).canSend, engine: 'rules' },
         integrations: {
           email: { ...emailConnectionState(email), canConnect: { google: Boolean((env.GOOGLE_CLIENT_ID || env.GOOGLE_OAUTH_CLIENT_ID) && (env.GOOGLE_CLIENT_SECRET || env.GOOGLE_OAUTH_CLIENT_SECRET)), microsoft: Boolean((env.MICROSOFT_OAUTH_CLIENT_ID || env.MICROSOFT_CLIENT_ID) && (env.MICROSOFT_OAUTH_CLIENT_SECRET || env.MICROSOFT_CLIENT_SECRET)) } },
           whatsapp: whatsapp.map(row => ({ id: row.id, connected: verifiedConnection(row), number: row.displayPhoneNumber || row.phoneNumber, phoneNumberId: row.phoneNumberId,

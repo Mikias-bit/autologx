@@ -31,12 +31,22 @@ test('invited users without a callback get email-link guidance, never an activat
   const callback = render('invite');
   assert.match(callback, /Accept invitation/); assert.match(callback, /name="confirm"/); assert.match(callback, /minLength="12"/);
 });
-test('access request asks only for name, organization and email and makes approval explicit', () => {
+test('access request requires identity details, offers an optional address and makes manual approval explicit', () => {
   const html = render('request');
   assert.match(html, /name="name"/); assert.match(html, /name="organization"/); assert.match(html, /name="email"/);
+  assert.match(html, /Company address \(optional\)/); assert.doesNotMatch(html, /name="companyAddress"[^>]*required/);
   assert.match(html, /Submit access request/); assert.doesNotMatch(html, /name="password"|name="confirm"/);
   const received = render('requested');
   assert.match(received, /Once approved/); assert.match(received, /does not yet give you access/); assert.doesNotMatch(received, /<form/);
+});
+test('automatic flow asks for explicit confirmation and never asks for a password before invitation', () => {
+  const sent = render('verification-sent');
+  assert.match(sent, /verification link/); assert.match(sent, /one hour/); assert.doesNotMatch(sent, /<form/);
+  const verify = render('verify', { form: { name: 'Owner', organization: 'Dealer', email: 'owner@example.com' } });
+  assert.match(verify, /Verify email and start trial/); assert.match(verify, /owner@example.com/);
+  assert.match(verify, /name="organization"/); assert.doesNotMatch(verify, /name="email"|name="password"/);
+  const result = render('verified', { notice: 'Check your inbox for the password invitation.' });
+  assert.match(result, /password invitation/); assert.doesNotMatch(result, /<form/);
 });
 test('failed login and failed requests retain a usable request or retry path', () => {
   assert.match(render('signin', { error: 'Could not sign in' }), /Request access/);

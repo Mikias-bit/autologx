@@ -1,3 +1,4 @@
+import { reserveTrialMessage } from '../auth/trialAccess.js';
 import { config } from '../../config/env.js';
 import { prisma } from '../../config/database.js';
 import { encryptToken, decryptToken, generateOAuthState, verifyOAuthState } from '../../utils/tokenCrypto.js';
@@ -257,6 +258,7 @@ export const gmailClient = {
       payload.threadId = threadId;
     }
 
+    await reserveTrialMessage(prisma, dealerId);
     const res = await fetch(`${GMAIL_API_BASE}/messages/send`, {
       method: 'POST',
       signal: AbortSignal.timeout(30000),

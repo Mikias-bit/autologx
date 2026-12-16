@@ -62,7 +62,7 @@ test('sending never falls back from placeholder tenant credentials to environmen
 });
 test('send requires provider message ID and distinguishes acceptance from delivery', async () => {
   let result = {};
-  const service = new WhatsAppMessagingService({ db: { whatsAppIntegration: { findFirst: async () => row, update: async () => {} } }, request: async () => result });
+  const service = new WhatsAppMessagingService({ db: { dealer: { findUnique: async () => ({ accessPlan: 'standard' }) }, whatsAppIntegration: { findFirst: async () => row, update: async () => {} } }, request: async () => result });
   assert.equal((await service.send({ dealerId: 'dealer-a', to: '+31612345678', text: 'test' })).uncertain, true);
   result = { messages: [{ id: 'wamid.out' }] };
   const sent = await service.send({ dealerId: 'dealer-a', to: '+31612345678', text: 'test' });

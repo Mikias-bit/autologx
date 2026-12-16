@@ -10,6 +10,19 @@ import { signToken } from '../src/utils/jwt.js';
 import { createIdentityAdmission, verifyIdentitySession, identityIssuer } from '../src/modules/auth/netlifyIdentity.js';
 
 const issuer = 'https://dealerogx.example/.netlify/identity';
+test('expired trials can read their workspace but cannot mutate it or initiate OAuth', async () => {
+  const originalUser = prisma.user.findUnique, originalDealer = prisma.dealer.findUnique;
+  prisma.user.findUnique = async () => ({ id: 'manager', dealerId: 'trial', role: 'manager', netlifyIdentityId: 'identity' });
+  prisma.dealer.findUnique = async () => ({ id: 'trial', accessPlan: 'trial', trialStartedAt: new Date(0), trialEndsAt: new Date(1), trialMessageLimit: 200, trialMessagesUsed: 0 });
+  try {
+    for (const [method, originalUrl, expected] of [['GET', '/api/workspace', 200], ['POST', '/api/email/send', 403], ['GET', '/api/email/oauth/google', 403]]) {
+      let status = 200, passed = false;
+      await authenticate({ method, originalUrl, headers: { authorization: `Bearer ${signToken({ id: 'manager', dealerId: 'trial', authProvider: 'identity' })}` } },
+        { status(value) { status = value; return this; }, json() {} }, () => { passed = true; });
+      assert.equal(status, expected); assert.equal(passed, expected === 200);
+    }
+  } finally { prisma.user.findUnique = originalUser; prisma.dealer.findUnique = originalDealer; }
+});
 test('migrated managers cannot reuse old access codes and deleted accounts fail closed', async () => {
   const originalUser = prisma.user.findUnique, originalDealer = prisma.dealer.findUnique;
   let user = { id: 'manager', dealerId: 'approved', role: 'manager', netlifyIdentityId: 'identity' };

@@ -10,6 +10,8 @@ export default function AuthGate({ children }) {
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [organization, setOrganization] = useState('');
+  const [companyAddress, setCompanyAddress] = useState('');
+  const [verificationToken] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('trial_token') || '');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(true);
@@ -18,14 +20,20 @@ export default function AuthGate({ children }) {
   async function finish(result) {
     const workspace = await apiRequest('/api/workspace', result.token);
     const onboarding = result.user.role === 'manager' ? await apiRequest('/api/onboarding/status', result.token) : null;
-    setSession({ ...result, workspace, onboardingRequired: Boolean(onboarding && !onboarding.complete) });
+    setSession({ ...result, workspace, onboardingRequired: Boolean(onboarding && !onboarding.complete && workspace.access?.active !== false) });
     setPassword(''); setConfirm(''); setInvite(''); setMode('signin');
   }
   useEffect(() => {
     let active = true;
     (async () => {
       try {
-        if (hasCallback()) {
+        if (verificationToken) {
+          window.history.replaceState(null, '', window.location.pathname + window.location.search);
+          setMode('verify');
+          const profile = await apiRequest('/api/auth/trial-verification', null, { body: { token: verificationToken } });
+          if (!active) return;
+          setName(profile.name); setOrganization(profile.organization); setEmail(profile.email); setCompanyAddress(profile.companyAddress);
+        } else if (hasCallback()) {
           const result = await identityCallback();
           if (!active) return;
           if (result?.type === 'invite' && result.token) { setInvite(result.token); setMode('invite'); }
@@ -56,9 +64,13 @@ export default function AuthGate({ children }) {
   async function submit(event) {
     event.preventDefault(); setBusy(true); setError(''); setNotice('');
     try {
+      if (mode === 'verify') {
+        const result = await apiRequest('/api/auth/verify-access', null, { body: { token: verificationToken, name: name.trim(), organization: organization.trim(), companyAddress: companyAddress.trim() } });
+        setMode('verified'); setNotice(result.message); return;
+      }
       if (mode === 'request') {
-        await apiRequest('/api/auth/request-access', null, { body: { name: name.trim(), organization: organization.trim(), email: email.trim() } });
-        setMode('requested'); setName(''); setOrganization(''); setPassword(''); setConfirm('');
+        const result = await apiRequest('/api/auth/request-access', null, { body: { name: name.trim(), organization: organization.trim(), email: email.trim(), companyAddress: companyAddress.trim() } });
+        setMode(result.verificationRequired ? 'verification-sent' : 'requested'); setName(''); setOrganization(''); setCompanyAddress(''); setPassword(''); setConfirm('');
         return;
       }
       if (mode === 'forgot') {
@@ -79,7 +91,7 @@ export default function AuthGate({ children }) {
   }
   if (session) return children({ session, logout });
   return <LoginPanel mode={mode} busy={busy} error={error} notice={notice}
-    form={{ name, organization, email, password, confirm }}
-    onFieldChange={(key, value) => ({ name: setName, organization: setOrganization, email: setEmail, password: setPassword, confirm: setConfirm }[key](value))}
+    form={{ name, organization, companyAddress, email, password, confirm }}
+    onFieldChange={(key, value) => ({ name: setName, organization: setOrganization, companyAddress: setCompanyAddress, email: setEmail, password: setPassword, confirm: setConfirm }[key](value))}
     onModeChange={changeMode} onSubmit={submit}/>;
 }

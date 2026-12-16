@@ -1,3 +1,4 @@
+import { reserveTrialMessage } from '../auth/trialAccess.js';
 import { decryptToken } from '../../utils/tokenCrypto.js';
 import { verifiedConnection } from './MetaClient.js';
 export class WhatsAppMessagingService {
@@ -15,6 +16,7 @@ export class WhatsAppMessagingService {
     const payload = { messaging_product: 'whatsapp', to: recipient, type: template ? 'template' : buttons.length ? 'interactive' : 'text',
       ...(template ? { template } : replies.length ? { interactive: { type: 'button', body: { text }, action: { buttons: replies.map(reply => ({ type: 'reply', reply })) } } } : { text: { body: text, preview_url: false } }) };
     try {
+      await reserveTrialMessage(this.db, dealerId);
       const result = await this.request(`${integration.phoneNumberId}/messages`, token, { method: 'POST', body: payload });
       if (!result.messages?.[0]?.id) return { success: false, uncertain: true, error: 'Meta did not return a message ID; check delivery before retrying' };
       await this.db.whatsAppIntegration.update({ where: { id: integration.id }, data: { lastOutboundAt: new Date(), lastDeliveryStatus: 'accepted' } });

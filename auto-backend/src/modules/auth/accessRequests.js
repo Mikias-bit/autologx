@@ -2,13 +2,14 @@ import nodemailer from 'nodemailer';
 
 const fail = message => Object.assign(new Error(message), { status: 400 });
 export function validateAccessRequest(input) {
-  if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(key => !['name', 'organization', 'email'].includes(key))) throw fail('Enter only your name, organization and email address.');
+  if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(key => !['name', 'organization', 'email', 'companyAddress'].includes(key))) throw fail('Enter only your name, organization and email address.');
   for (const [key, max] of [['name', 120], ['organization', 200], ['email', 254]]) {
     if (typeof input[key] !== 'string' || !input[key].trim() || input[key].length > max || /[\u0000-\u001f\u007f]/.test(input[key])) throw fail('Enter a valid name, organization and email address.');
   }
   const email = input.email.trim().toLowerCase();
   if (!/^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(email)) throw fail('Enter a valid email address.');
-  return { name: input.name.trim(), organization: input.organization.trim(), email };
+  if (input.companyAddress !== undefined && (typeof input.companyAddress !== 'string' || input.companyAddress.length > 500 || /[\u0000-\u001f\u007f]/.test(input.companyAddress))) throw fail('Enter a valid company address.');
+  return { name: input.name.trim(), organization: input.organization.trim(), email, ...(input.companyAddress !== undefined ? { companyAddress: input.companyAddress.trim() || null } : {}) };
 }
 
 export function createAccessNotifications({ db, env = process.env, createTransport = nodemailer.createTransport }) {
