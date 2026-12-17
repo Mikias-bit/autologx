@@ -87,6 +87,19 @@ node scripts/manage-dealer-access.js deliveries
 
 For a delivery problem, check Netlify Identity **Users** for the exact email before resending. If the person already has an Identity password, they can sign in or use recovery; the existing database approval admits them to the new trial. If no Identity user exists, send the invitation from Netlify after checking that the approval is unexpired and not revoked. Do not create a second dealer or delete an existing user to retry. Expired/revoked approvals require deliberate operator review through the existing access workflow.
 
+Invitation failures now log safe diagnostic codes in the backend and Netlify function logs. Deploy both components to enable these diagnostics. No recipient addresses, tokens, secrets or provider response bodies are logged.
+
+| Code | Operator check |
+| --- | --- |
+| `bridge_not_configured` | Set a bridge secret of at least 32 characters in Netlify Functions scope and redeploy. |
+| `bridge_unauthorized` | Ensure Cloud Run and Netlify use the same bridge secret. |
+| `identity_not_configured` | Enable Identity and check that its runtime endpoint matches the configured site origin. |
+| `identity_rejected` | Inspect the logged Identity HTTP status; check Identity Users, email configuration and provider logs. Backend SMTP success does not prove Identity SMTP works. |
+| `bridge_invalid_response` | Check that the function is deployed; an HTML response can indicate a site fallback page. |
+| `bridge_unreachable`, `bridge_unconfirmed`, `identity_invalid_response`, `identity_unconfirmed` | Check runtime logs and Identity Users before resending; delivery may have occurred. |
+
+Requesting access again does not resend an invitation for an already-approved workspace. Recover the existing approval using the operator workflow above.
+
 ## Local checks
 
 Backend: `npm.cmd test`, `npm.cmd run db:validate`, `npm.cmd run db:generate`. Frontend: `node --test test/*.test.js`, `npm.cmd run build`. Tests cover token expiry/replay, concurrent confirmations, resend bounds, existing-account protection, invitation failures, bridge authorization, trial time/quota boundaries, delivery guards and login forms. No live database migration or real mail is involved.

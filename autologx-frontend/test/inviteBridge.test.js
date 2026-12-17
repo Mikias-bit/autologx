@@ -21,3 +21,18 @@ test('bridge preserves uncertain delivery on timeout and classifies explicit rej
   const rejected = createInviteHandler({ env, request: async () => ({ ok: false, status: 422 }) });
   assert.equal(JSON.parse((await rejected(event, context)).body).definitelyNotSent, true);
 });
+
+test('diagnostics distinguish configuration, authentication and provider failures without leaking secrets', async () => {
+  const logs = [];
+  const logger = { error: (...args) => logs.push(args) };
+  const missing = createInviteHandler({ env: {}, logger });
+  assert.equal(JSON.parse((await missing(event, context)).body).code, 'bridge_not_configured');
+  const handler = createInviteHandler({ env, logger, request: async () => ({ ok: false, status: 500 }) });
+  assert.equal(JSON.parse((await handler({ ...event, headers: {} }, context)).body).code, 'bridge_unauthorized');
+  assert.equal(JSON.parse((await handler(event, {})).body).code, 'identity_not_configured');
+  const result = JSON.parse((await handler(event, context)).body);
+  assert.equal(result.code, 'identity_rejected');
+  assert.equal(result.definitelyNotSent, false);
+  assert.equal(logs.at(-1)[1].identityStatus, 500);
+  assert.doesNotMatch(JSON.stringify(logs), /owner@example.com|runtime-operator-token|a-test-secret/);
+});

@@ -1,4 +1,5 @@
 import { verifiedConnection } from './MetaClient.js';
+import { validUserId } from './whatsappIdentity.js';
 const fail = (message, status = 400) => Object.assign(new Error(message), { status });
 export function createWhatsAppManualService({ db, withLock, send }) {
   const authorize = user => { if (!['manager', 'advisor'].includes(user.role)) throw fail('Manager or advisor access required', 403); };
@@ -44,7 +45,9 @@ export function createWhatsAppManualService({ db, withLock, send }) {
         if (!inbound || !Number.isFinite(Date.parse(inbound.at)) || Date.now() - Date.parse(inbound.at) >= 86400000) throw fail('Ask the customer to send a new WhatsApp message first. Free-text replies require a message from them within the last 24 hours.', 409);
         let recipient = row.guest.phone;
         if (!recipient) { try { recipient = JSON.parse(row.guest.tags || '[]').find(value => /^\+\d{8,15}$/.test(value)); } catch {} }
-        if (!/^\+?\d{8,15}$/.test(recipient || '')) throw fail('Customer phone number is unavailable');
+        const byUserId = !/^\+?\d{8,15}$/.test(recipient || '');
+        if (byUserId && (!validUserId(row.guest.whatsappUserId) || row.guest.whatsappWabaId !== integration.wabaId)) throw fail('Customer WhatsApp identity is unavailable for this account');
+        if (byUserId) recipient = row.guest.whatsappUserId;
         await assertOwned();
         await db.$transaction(async tx => {
           await tx.conversation.update({ where: { id }, data: { aiStatus: 'human-takeover', suggestedReply: '' } });
@@ -53,7 +56,7 @@ export function createWhatsAppManualService({ db, withLock, send }) {
           await tx.whatsAppReceipt.create({ data: { id: receiptId, dealerId: user.dealerId, phoneNumberId: integration.phoneNumberId, sender: recipient, status: 'sending', replyText: text, replyMessageId: draftId } });
         });
         let result;
-        try { result = await send({ dealerId: user.dealerId, targetType: 'guest', to: recipient, text }); }
+        try { result = await send({ dealerId: user.dealerId, targetType: 'guest', ...(byUserId ? { recipientUserId: recipient, recipientWabaId: integration.wabaId } : { to: recipient }), text }); }
         catch { result = { success: false, uncertain: true, error: 'Provider response was interrupted' }; }
         if (!result.success) {
           await db.$transaction(async tx => {

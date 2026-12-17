@@ -1,15 +1,16 @@
 import { trialStatus } from '../auth/trialAccess.js';
+import { syncSummary } from '../whatsapp/whatsappSync.js';
 import { verifiedConnection } from '../whatsapp/MetaClient.js';
 import { emailConnectionState } from '../onboarding/onboardingService.js';
 import { describeDms, DMS_OPTIONS } from '../onboarding/dmsCatalog.js';
 
-const contactSelect = { id: true, name: true, email: true, phone: true, tags: true };
+const contactSelect = { id: true, name: true, email: true, phone: true, tags: true, whatsappUsername: true };
 const messageSelect = { id: true, author: true, channel: true, body: true, at: true, deliveryStatus: true, staffName: true };
 function contact(row) {
   if (!row) return null;
   let phone = row.phone || '';
   if (!phone) { try { phone = JSON.parse(row.tags || '[]').find(value => /^\+\d{8,15}$/.test(value)) || ''; } catch {} }
-  return { id: row.id, name: row.name, email: row.email, phone };
+  return { id: row.id, name: row.name, email: row.email, phone, whatsappUsername: row.whatsappUsername || null };
 }
 const fail = (message, status = 400) => Object.assign(new Error(message), { status });
 const requireManager = user => { if (user.role !== 'manager') throw fail('Manager access required', 403); };
@@ -58,7 +59,8 @@ export function createWorkspaceService(db, env = process.env) {
         integrations: {
           email: { ...emailConnectionState(email), canConnect: { google: Boolean((env.GOOGLE_CLIENT_ID || env.GOOGLE_OAUTH_CLIENT_ID) && (env.GOOGLE_CLIENT_SECRET || env.GOOGLE_OAUTH_CLIENT_SECRET)), microsoft: Boolean((env.MICROSOFT_OAUTH_CLIENT_ID || env.MICROSOFT_CLIENT_ID) && (env.MICROSOFT_OAUTH_CLIENT_SECRET || env.MICROSOFT_CLIENT_SECRET)) } },
           whatsapp: whatsapp.map(row => ({ id: row.id, connected: verifiedConnection(row), number: row.displayPhoneNumber || row.phoneNumber, phoneNumberId: row.phoneNumberId,
-            wabaId: row.wabaId, tokenExpiresAt: row.tokenExpiresAt, lastInboundAt: row.lastInboundAt, lastOutboundAt: row.lastOutboundAt })),
+            wabaId: row.wabaId, targetType: row.targetType, onboardingMode: row.onboardingMode, sync: syncSummary(row), accountEvent: row.accountEvent, lastError: row.lastError,
+            tokenExpiresAt: row.tokenExpiresAt, lastInboundAt: row.lastInboundAt, lastOutboundAt: row.lastOutboundAt })),
           dms: describeDms(dms), dmsOptions: DMS_OPTIONS,
         },
         capabilities: { inventory: false, calendar: false, offers: false }, limits: { conversations: 100, leads: 100, appointmentRequests: 100, team: 100 }, fetchedAt: new Date().toISOString(),

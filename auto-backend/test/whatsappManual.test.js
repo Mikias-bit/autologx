@@ -48,3 +48,14 @@ test('human takeover is reversible but opted-out contacts cannot resume automati
   state.lead.facts = { optedOut: true };
   await assert.rejects(service.handling(user, 'c1', { mode: 'automatic' }), { status: 409 });
 });
+
+test('phone-less manual replies use the scoped BSUID and refuse another WABA', async () => {
+  const { state, service, user, input } = fixture();
+  state.conversation.guest = { whatsappUserId: 'NL.customer123', whatsappWabaId: state.integration.wabaId };
+  await service.reply(user, 'c1', input);
+  assert.equal(state.sends[0].recipientUserId, 'NL.customer123'); assert.equal(state.sends[0].to, undefined);
+  assert.equal(state.sends[0].recipientWabaId, state.integration.wabaId);
+  state.integration.wabaId = '999';
+  await assert.rejects(service.reply(user, 'c1', { ...input, requestId: '00000000-0000-4000-8000-000000000002' }), /unavailable/);
+  assert.equal(state.sends.length, 1);
+});

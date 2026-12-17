@@ -13,7 +13,7 @@ export function validateTrialProfile(input) {
   if (typeof companyAddress !== 'string' || companyAddress.length > 500 || /[\u0000-\u001f\u007f]/.test(companyAddress)) throw fail('Enter a company address of at most 500 characters.');
   return { ...data, companyAddress: companyAddress.trim() || null };
 }
-export function createAutomaticAccess({ db, env = process.env, request = fetch, createTransport = nodemailer.createTransport, now = () => new Date() }) {
+export function createAutomaticAccess({ db, env = process.env, request = fetch, createTransport = nodemailer.createTransport, now = () => new Date(), logger = console }) {
   function configuration() {
     const origin = new URL(identityIssuer(env.NETLIFY_IDENTITY_SITE_URL)).origin;
     if (!env.ACCESS_SMTP_HOST || !env.ACCESS_SMTP_USER || !env.ACCESS_SMTP_PASSWORD || !env.ACCESS_SMTP_FROM || !env.AUTOLOGX_INVITE_BRIDGE_SECRET || env.AUTOLOGX_INVITE_BRIDGE_SECRET.length < 32) throw new Error('Automatic access is not configured');
@@ -84,13 +84,20 @@ export function createAutomaticAccess({ db, env = process.env, request = fetch, 
       });
       if (result.existingAccount) return { outcome: 'existing', message: 'Your email is verified. An account or approval already exists. Sign in or use Forgot password. If access is still unavailable, contact info@autologx.com.' };
       let deliveryStatus = 'uncertain';
+      let bridgeStatus;
+      let failureCode = 'bridge_unreachable';
       try {
         const response = await request(`${origin}/.netlify/functions/autologx-invite`, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(20000),
           headers: { Authorization: `Bearer ${env.AUTOLOGX_INVITE_BRIDGE_SECRET}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: data.email }) });
+        bridgeStatus = response.status;
+        failureCode = 'bridge_invalid_response';
         const body = await response.json();
         if (response.ok && body.sent === true) deliveryStatus = 'sent';
         else if (body.definitelyNotSent === true) deliveryStatus = 'failed';
+        const codes = ['bridge_not_configured', 'bridge_unauthorized', 'identity_not_configured', 'identity_rejected', 'identity_invalid_response', 'identity_unconfirmed'];
+        failureCode = codes.includes(body.code) ? body.code : 'bridge_unconfirmed';
       } catch { /* Ambiguous deliveries require review, never blind retry. */ }
+      if (deliveryStatus !== 'sent') logger.error('AutoLogX invitation delivery failed', { invitationId: result.invitationId, deliveryStatus, code: failureCode, ...(bridgeStatus ? { bridgeStatus } : {}) });
       await db.dealerOnboardingInvite.update({ where: { id: result.invitationId }, data: { deliveryStatus } });
       return deliveryStatus === 'sent'
         ? { outcome: 'invited', message: 'Email verified. Check your inbox for the invitation to create your password. Your 14-day trial starts when you first sign in.' }

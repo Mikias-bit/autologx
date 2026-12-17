@@ -107,6 +107,9 @@ model Guest {
   mewsId        String?
   email         String?
   phone         String?
+  whatsappUserId String?
+  whatsappWabaId String?
+  whatsappUsername String?
   dealerId       String         
   name          String
   room          String?
@@ -270,11 +273,27 @@ model WhatsAppIntegration {
   historySyncStatus  String?
   contactSyncStatus  String?
   syncError          String? @db.Text
+  syncStartedAt      DateTime?
+  syncUpdatedAt      DateTime?
+  historySyncRequestId String?
+  contactSyncRequestId String?
+  historySyncProgress Int @default(0)
+  accountEvent       String?
+  accountEventAt     DateTime?
   lastDeliveryStatus String?
 
   @@unique([dealerId, targetType])
   @@unique([phoneNumberId])
   @@index([dealerId])
+}
+
+model WhatsAppIdentityAlias {
+  id String @id
+  dealerId String
+  wabaId String
+  identity String
+  contactKey String
+  @@unique([dealerId, wabaId, identity])
 }
 
 model AiConfig {

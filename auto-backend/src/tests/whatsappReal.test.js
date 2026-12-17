@@ -5,6 +5,7 @@ import { WhatsAppConnectionService } from '../modules/whatsapp/WhatsAppConnectio
 import { WhatsAppMessagingService } from '../modules/whatsapp/WhatsAppMessagingService.js';
 import { WhatsAppWebhookService, verifyMetaSignature } from '../modules/whatsapp/WhatsAppWebhookService.js';
 import { encryptToken, decryptToken } from '../utils/tokenCrypto.js';
+import { identityStore, matches } from '../../test/whatsappTestStore.js';
 const row = { id: 'integration', dealerId: 'dealer-a', targetType: 'guest', status: 'connected', verifiedAt: new Date(), phoneNumberId: '123', wabaId: '456', accessToken: encryptToken('test-token') };
 const env = { META_APP_ID: '789', META_APP_SECRET: 'secret', META_WEBHOOK_VERIFY_TOKEN: 'verify' };
 function connectionFixture(failPath) {
@@ -68,6 +69,17 @@ test('send requires provider message ID and distinguishes acceptance from delive
   const sent = await service.send({ dealerId: 'dealer-a', to: '+31612345678', text: 'test' });
   assert.equal(sent.messageId, 'wamid.out'); assert.equal(sent.status, 'accepted'); assert.equal(sent.delivered, undefined);
 });
+
+test('BSUID sending uses recipient, preserves the opaque ID and checks WABA scope', async () => {
+  let payload;
+  const service = new WhatsAppMessagingService({ db: { whatsAppIntegration: { findFirst: async () => row, update: async () => {} }, dealer: { findUnique: async () => ({ accessPlan: 'standard' }) } },
+    request: async (path, token, options) => { payload = options.body; return { messages: [{ id: 'out' }] }; } });
+  assert.equal((await service.send({ dealerId: row.dealerId, recipientUserId: 'NL.aB123', recipientWabaId: row.wabaId, text: 'Hello' })).success, true);
+  assert.equal(payload.recipient, 'NL.aB123'); assert.equal(payload.to, undefined);
+  payload = null;
+  assert.equal((await service.send({ dealerId: row.dealerId, recipientUserId: 'NL.aB123', recipientWabaId: '999', text: 'Hello' })).success, false);
+  assert.equal(payload, null);
+});
 function webhookFixture(sendResult = { success: true, messageId: 'out' }) {
   const receipts = new Map(), messages = new Map(); let sends = 0, automations = 0, unread = 0;
   const db = {
@@ -81,6 +93,7 @@ function webhookFixture(sendResult = { success: true, messageId: 'out' }) {
     dealer: { findUnique: async () => ({ aiMode: 'Autonomous' }) }, aiConfig: { findUnique: async () => ({ autoReply: true }) },
     $transaction: async ops => Promise.all(ops),
   };
+  db.whatsAppIdentityAlias = identityStore();
   const service = new WhatsAppWebhookService({ db, withLock: async (key, work) => work(async () => {}),
     automate: async () => { automations++; return { replyText: 'Reply', message: { id: 'ai-message' } }; },
     send: async () => { sends++; return sendResult; }, broadcast: () => {} });
@@ -146,7 +159,7 @@ for (const missingId of [false, true]) test(`Coexistence verifies Meta state, sk
   f.service.request = async (path, token, options) => {
     if (path === '123') return { is_on_biz_app: true, platform_type: 'CLOUD_API' };
     if (path === '456/phone_numbers') return { data: [{ id: '123', display_phone_number: '+31612345678', is_on_biz_app: true, platform_type: 'CLOUD_API', status: 'PENDING' }] };
-    if (path === '789/subscriptions') return { data: [{ object: 'whatsapp_business_account', active: true, fields: ['messages', 'smb_message_echoes', 'history', 'smb_app_state_sync'].map(name => ({ name })) }] };
+    if (path === '789/subscriptions') return { data: [{ object: 'whatsapp_business_account', active: true, fields: ['messages', 'account_update', 'smb_message_echoes', 'history', 'smb_app_state_sync'].map(name => ({ name })) }] };
     if (path === '123/smb_app_data') { syncs.push(options.body); return { request_id: 'sync-id' }; }
     assert.ok(!path.endsWith('/register'));
     return original(path, token, options);
@@ -177,14 +190,13 @@ test('a pending AI retry is cancelled after a phone human takeover', async () =>
   assert.equal(f.receipts.get('123:in-1').replyText, null);
 });
 test('one-time sync claims prevent retrying a possibly accepted request', async () => {
-  const f = connectionFixture(); const states = {}; let requests = 0;
+  const f = connectionFixture(); const states = { ...row, syncStartedAt: new Date() }; let requests = 0;
   f.db.whatsAppIntegration.updateMany = async ({ where, data }) => {
-    const field = Object.keys(where).find(key => key !== 'id');
-    if ((states[field] ?? null) !== where[field]) return { count: 0 };
+    if (!matches(states, where)) return { count: 0 };
     Object.assign(states, data); return { count: 1 };
   };
   f.service.request = async () => { requests++; throw Object.assign(new Error('timeout'), { uncertain: true }); };
-  await f.service.startSync(row); await f.service.startSync(row);
+  await f.service.startSync(states); await f.service.startSync(states);
   assert.equal(requests, 2); assert.equal(states.historySyncStatus, 'needs-review'); assert.equal(states.contactSyncStatus, 'needs-review');
 });
 test('Coexistence cannot connect without echo and history webhook subscriptions', async () => {

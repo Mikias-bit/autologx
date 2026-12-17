@@ -7,6 +7,9 @@ import { createWhatsAppManualService } from './WhatsAppManualService.js';
 import { withGmailMailboxLock } from '../email/gmail/runtime.js';
 import { WhatsAppMessagingService } from './WhatsAppMessagingService.js';
 import { createMetaClient } from './MetaClient.js';
+import { whatsappConnections } from './whatsappOAuth.js';
+import { syncSummary } from './whatsappSync.js';
+import { verifiedConnection } from './MetaClient.js';
 import { getThreads, handleAction, verifyWebhook, handleWebhook, sendTestMessage, handleEmbeddedSignupExchange,
  replyToWhatsAppThread, handleManualConnect, getWhatsAppStatusController, disconnectWhatsAppController } from './whatsappController.js';
 export const requireWhatsAppManager = (req, res, next) => {
@@ -53,5 +56,16 @@ router.get('/status', authenticate, requireWhatsAppManager, getWhatsAppStatusCon
 router.post('/disconnect', authenticate, requireWhatsAppManager, disconnectWhatsAppController);
 router.post('/send', authenticate, requireWhatsAppManager, sendTestMessage);
 router.post('/embedded-signup', authenticate, requireWhatsAppManager, handleEmbeddedSignupExchange);
+router.post('/connections/:id/sync', authenticate, requireWhatsAppManager, async (req, res, next) => {
+ try { res.json({ success: true, data: await withGmailMailboxLock(`whatsapp:${req.user.dealerId}`, () => whatsappConnections.resumeSync(req.user.dealerId, req.params.id)) }); }
+ catch (error) { next(error); }
+});
+router.get('/connections/:id/sync', authenticate, requireWhatsAppManager, async (req, res, next) => {
+ try {
+  const row = await prisma.whatsAppIntegration.findFirst({ where: { id: req.params.id, dealerId: req.user.dealerId } });
+  if (!row) return errorResponse(res, 'WhatsApp connection not found', 404);
+  res.set('Cache-Control', 'no-store').json({ success: true, data: { sync: syncSummary(row), connected: verifiedConnection(row), accountEvent: row.accountEvent, lastError: row.lastError } });
+ } catch (error) { next(error); }
+});
 router.post('/connect-manual', authenticate, requireWhatsAppManager, handleManualConnect);
 export default router;

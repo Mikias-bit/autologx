@@ -1,6 +1,8 @@
 import { acceptCoexistence } from './WhatsAppCoexistenceService.js';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { verifiedConnection } from './MetaClient.js';
+import { peerIdentity, resolvePeer } from './whatsappIdentity.js';
+import { acceptAccountUpdate } from './whatsappLifecycle.js';
 export function verifyMetaSignature(rawBody, signature, secret) {
   if (!secret || typeof signature !== 'string' || !/^sha256=[a-f0-9]{64}$/.test(signature) || (!Buffer.isBuffer(rawBody) && typeof rawBody !== 'string')) return false;
   const expected = createHmac('sha256', secret).update(rawBody).digest();
@@ -11,6 +13,7 @@ export class WhatsAppWebhookService {
   async accept(body) {
     if (body?.object !== 'whatsapp_business_account' || !Array.isArray(body.entry)) throw Object.assign(new Error('Invalid Meta payload'), { status: 400 });
     for (const entry of body.entry) for (const change of [...(entry.changes || [])].sort((a, b) => Number(b.field === 'smb_message_echoes') - Number(a.field === 'smb_message_echoes'))) {
+      if (change.field === 'account_update') { await acceptAccountUpdate(this, entry, change.value || {}); continue; }
       if (!['messages', 'smb_message_echoes', 'history', 'smb_app_state_sync'].includes(change.field)) continue;
       const value = change.value || {};
       const phoneNumberId = value.metadata?.phone_number_id;
@@ -25,7 +28,8 @@ export class WhatsAppWebhookService {
         for (const status of value.statuses || []) { await assertOwned(); await this.delivery(integration, status); }
         for (const message of value.messages || []) {
           await assertOwned();
-          await this.process(integration, message, value.contacts?.find(c => c.wa_id === message.from)?.profile?.name || 'WhatsApp guest', assertOwned);
+          const contact = value.contacts?.find(c => (message.from && c.wa_id === message.from) || (message.from_user_id && c.user_id === message.from_user_id));
+          await this.process(integration, message, contact?.profile?.name || contact?.profile?.username || 'WhatsApp guest', assertOwned, contact);
         }
       });
     }
@@ -40,11 +44,13 @@ export class WhatsAppWebhookService {
     await this.db.whatsAppIntegration.update({ where: { id: integration.id }, data: { lastDeliveryStatus: event.status } });
     this.broadcast(integration.dealerId, 'conversation:updated', { conversationId: message?.conversationId, channel: 'whatsapp', deliveryStatus: event.status });
   }
-  async process(integration, message, name, assertOwned) {
-    if (!message.id || !/^\d{8,15}$/.test(message.from || '')) throw new Error('Invalid Meta message');
-    if (this.handleOperations && await this.handleOperations(integration, message)) return;
+  async process(integration, message, name, assertOwned, contact) {
+    if (!message.id) throw new Error('Invalid Meta message');
+    const identity = peerIdentity({ phone: message.from, userId: message.from_user_id || contact?.user_id, username: contact?.profile?.username });
+    if (identity.phone && this.handleOperations && await this.handleOperations(integration, message)) return;
+    const peer = await resolvePeer(this.db, integration, identity);
     const id = `${integration.phoneNumberId}:${message.id}`;
-    let receipt = await this.db.whatsAppReceipt.upsert({ where: { id }, create: { id, dealerId: integration.dealerId, phoneNumberId: integration.phoneNumberId, sender: message.from }, update: {} });
+    let receipt = await this.db.whatsAppReceipt.upsert({ where: { id }, create: { id, dealerId: integration.dealerId, phoneNumberId: integration.phoneNumberId, sender: peer.phone || peer.userId }, update: {} });
     if (['done', 'uncertain'].includes(receipt.status)) return;
     if (receipt.status === 'sending') {
       await this.db.whatsAppReceipt.update({ where: { id }, data: { status: 'uncertain', lastError: 'A previous send may have completed. Check delivery before retrying.' } });
@@ -54,10 +60,10 @@ export class WhatsAppWebhookService {
     const dealerId = integration.dealerId;
     const at = new Date(Number(message.timestamp) * 1000 || Date.now()).toISOString();
     await this.db.whatsAppIntegration.update({ where: { id: integration.id }, data: { lastInboundAt: new Date() } });
-    const staff = integration.targetType === 'guest' ? null : await this.db.user.findFirst({ where: { dealerId, whatsapp: true, phone: { in: [message.from, `+${message.from}`] } } });
+    const staff = integration.targetType === 'guest' || !peer.phone ? null : await this.db.user.findFirst({ where: { dealerId, whatsapp: true, phone: { in: [peer.phone, `+${peer.phone}`] } } });
     if (integration.targetType === 'internal' || staff) {
-      const threadId = `wa-${dealerId}-${message.from}`;
-      await this.db.waThread.upsert({ where: { id: threadId }, create: { id: threadId, dealerId, contact: staff?.name || name, phone: message.from,
+      const threadId = peer.threadId;
+      await this.db.waThread.upsert({ where: { id: threadId }, create: { id: threadId, dealerId, contact: staff?.name || name, phone: peer.phone || '',
         role: staff?.role || 'unverified', department: ({ housekeeping: 'Housekeeping', maintenance: 'Maintenance', 'front-office': 'Front Office', manager: 'Front Office' })[staff?.role] || 'Unverified sender' }, update: {} });
       await this.db.waMessage.upsert({ where: { id: `wa-in-${message.id}` }, create: { id: `wa-in-${message.id}`, dealerId, threadId, from: 'staff', body: text, at }, update: {} });
       await this.db.whatsAppReceipt.update({ where: { id }, data: { status: 'done' } });
@@ -65,10 +71,10 @@ export class WhatsAppWebhookService {
       this.broadcast(dealerId, 'whatsapp:updated', { threadId });
       return;
     }
-    const guestId = `g-wa-${dealerId}-${message.from}`;
-    const convId = `conv-wa-${dealerId}-${message.from}`;
+    const guestId = peer.guestId;
+    const convId = peer.conversationId;
     // Never infer reservations, occupied rooms, or operational actions from an unverified sender.
-    await this.db.guest.upsert({ where: { id: guestId }, create: { id: guestId, dealerId, name, country: '', language: 'en', vip: false, previousStays: 0, tags: JSON.stringify(['WhatsApp Contact', `+${message.from}`]) }, update: {} });
+    await this.db.guest.upsert({ where: { id: guestId }, create: { id: guestId, dealerId, name, country: '', language: 'en', vip: false, previousStays: 0, tags: peer.tags, ...peer.guestData }, update: peer.guestData });
     let conversation = await this.db.conversation.upsert({ where: { id: convId }, create: { id: convId, guestId, stage: 'Enquiry', primaryChannel: 'whatsapp', aiStatus: integration.targetType === 'internal' || integration.onboardingMode === 'coexistence' ? 'human-takeover' : 'ai-handling', sentiment: 'neutral', subject: `WhatsApp: ${name}`, summary: text.slice(0, 200), suggestedReply: '', unread: 0, lastAt: at, aiHandledCount: 0 }, update: {} });
     const inboundId = `m-wa-${message.id}`;
     const exists = await this.db.message.findUnique({ where: { id: inboundId } });
@@ -104,7 +110,7 @@ export class WhatsAppWebhookService {
       }
       await assertOwned();
       await this.db.whatsAppReceipt.update({ where: { id }, data: { status: 'sending' } });
-      const result = await this.send({ dealerId, targetType: integration.targetType === 'internal' ? 'internal' : 'guest', to: message.from, text: receipt.replyText });
+      const result = await this.send({ dealerId, targetType: integration.targetType === 'internal' ? 'internal' : 'guest', ...(peer.phone ? { to: peer.phone } : { recipientUserId: peer.userId, recipientWabaId: integration.wabaId }), text: receipt.replyText });
       if (!result.success) {
         await this.db.whatsAppReceipt.update({ where: { id }, data: { status: result.uncertain ? 'uncertain' : 'ready', lastError: result.error } });
         if (receipt.replyMessageId) await this.db.message.update({ where: { id: receipt.replyMessageId }, data: { deliveryStatus: result.uncertain ? 'uncertain' : 'failed' } });

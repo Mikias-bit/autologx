@@ -76,7 +76,7 @@ export default function WhatsAppInbox({ token, onTokenChange, onSetup, canManage
       <div className="wa-inbox panel"><aside className="wa-thread-list" aria-label="WhatsApp conversations">
         <h2>Conversations <span>{inbox?.conversations.length || 0}</span></h2>
         {inbox?.conversations.map(item => <button key={item.id} className={selected === item.id ? 'wa-thread selected' : 'wa-thread'} onClick={() => setSelected(item.id)} aria-pressed={selected === item.id}>
-          <strong>{item.name}</strong><span>{item.phone || 'WhatsApp contact'}</span><p>{item.preview}</p><small>{time(item.lastAt)}</small>
+          <strong>{item.name}</strong><span>{item.phone || (item.username ? `@${item.username}` : 'WhatsApp contact')}</span><p>{item.preview}</p><small>{time(item.lastAt)}</small>
         </button>)}
         {inbox && !inbox.conversations.length && <p className="wa-empty">No messages yet. After connecting the number, send it a WhatsApp message from your test phone.</p>}
         {inbox?.conversations.length >= inbox?.limit && <p className="wa-empty">Showing the latest {inbox.limit} conversations.</p>}

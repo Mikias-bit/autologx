@@ -10,7 +10,7 @@ function contactPhone(guest) {
 export function createWhatsAppInbox(db) {
   const scope = dealerId => ({ primaryChannel: 'whatsapp', guest: { dealerId } });
   const summary = row => ({
-    id: row.id, name: row.guest.name, phone: contactPhone(row.guest),
+    id: row.id, name: row.guest.name, phone: contactPhone(row.guest), username: row.guest.whatsappUsername || null,
     aiStatus: row.aiStatus, lastAt: row.lastAt,
     preview: row.messages?.[0]?.body || row.summary,
   });

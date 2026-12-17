@@ -1,9 +1,8 @@
-import MetaConnect from './MetaConnect';
+import WhatsAppConnectCard from './WhatsAppConnectCard';
 import React, { useState } from 'react';
 import { apiRequest } from './api';
 
 export default function Integrations({ data, token, onChange, onExpired }) {
-  const [showWhatsApp, setShowWhatsApp] = useState(false);
   const [provider, setProvider] = useState(data.integrations.dms.providerKey || ''); const [otherName, setOtherName] = useState(data.integrations.dms.otherName || '');
   const [error, setError] = useState(''); const [notice, setNotice] = useState(''); const [busy, setBusy] = useState('');
   const { whatsapp, email, dms, dmsOptions } = data.integrations;
@@ -25,14 +24,12 @@ export default function Integrations({ data, token, onChange, onExpired }) {
   return <>
     {error && <div className="wa-error" role="alert">{error}</div>}{notice && <div className="notice" role="status">{notice}</div>}
     <div className="live-integration-grid">
-      <section className="panel live-panel" data-integration="whatsapp"><h2>WhatsApp</h2><p>Customer messaging connection</p>
+      <div data-integration="whatsapp"><WhatsAppConnectCard token={token} connection={whatsapp.find(row => row.targetType !== 'internal')} canManage={manager} connected={whatsapp.some(row => row.connected && row.targetType !== 'internal')} number={whatsapp.find(row => row.connected && row.targetType !== 'internal')?.number} onConnected={async () => { await onChange(); setNotice('WhatsApp connection verified and saved.'); }}>
         {whatsapp.length ? whatsapp.map(row => <div className="live-connection" key={row.id}><strong>{row.number}</strong><span className={`badge badge-${row.connected ? 'success' : 'warning'}`}>{row.connected ? 'Connected' : 'Reconnect required'}</span>
           {row.tokenExpiresAt && <p>Access expires {new Date(row.tokenExpiresAt).toLocaleString()}.</p>}
           <p>Last incoming message: {row.lastInboundAt ? new Date(row.lastInboundAt).toLocaleString() : 'None received'}</p>
-        </div>) : <p>No WhatsApp number connected.</p>}
-        {manager && <button className="btn btn-outline" onClick={() => { setShowWhatsApp(!showWhatsApp); }}>{showWhatsApp ? 'Cancel setup' : 'Connect or replace number'}</button>}
-        {manager && showWhatsApp && <MetaConnect token={token} onConnected={async () => { await onChange(); setShowWhatsApp(false); setNotice('WhatsApp connection verified and saved.'); }}/>}
-      </section>
+        </div>) : null}
+      </WhatsAppConnectCard></div>
       <section className="panel live-panel" data-integration="email"><h2>Sales email</h2><span className={`badge badge-${email.connected ? 'success' : 'neutral'}`}>{email.connected ? 'Connected' : 'Not connected'}</span>
         <p>{email.email || 'Connect your sales mailbox to receive email conversations.'}</p>{email.provider && <p>Provider: {email.provider}</p>}
         {manager && <div className="live-actions"><button className="btn btn-outline" disabled={Boolean(busy) || !email.canConnect.google} onClick={() => oauth('google')}>Connect Google</button><button className="btn btn-outline" disabled={Boolean(busy) || !email.canConnect.microsoft} onClick={() => oauth('microsoft')}>Connect Microsoft</button></div>}
